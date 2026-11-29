@@ -226,14 +226,14 @@ int32_t Gpu_AddNvidia(struct DmaDevice *dev, uint64_t arg) {
    if (dat.write) {
       if (data->writeBuffers.count >= data->maxBuffers) {
          dev_warn(dev->device, "Gpu_AddNvidia: Too many write buffers: max %u\n", data->maxBuffers);
-         atomic64_set(&data->tgid, 0);
+         if (pid == 0) atomic64_set(&data->tgid, 0);
          return -EINVAL;
       }
       buffer = &(data->writeBuffers.list[data->writeBuffers.count]);
    } else {
       if (data->readBuffers.count >= data->maxBuffers) {
          dev_warn(dev->device, "Gpu_AddNvidia: Too many read buffers: max %u\n", data->maxBuffers);
-         atomic64_set(&data->tgid, 0);
+         if (pid == 0) atomic64_set(&data->tgid, 0);
          return -EINVAL;
       }
       buffer = &(data->readBuffers.list[data->readBuffers.count]);
@@ -271,7 +271,7 @@ int32_t Gpu_AddNvidia(struct DmaDevice *dev, uint64_t arg) {
          // slot must not be left with pinned pages or a live free callback.
          nvidia_p2p_put_pages(0, 0, virt_start, buffer->pageTable);
          buffer->pageTable = 0;
-         atomic64_set(&data->tgid, 0);
+         if (pid == 0) atomic64_set(&data->tgid, 0);
          return -1;
       } else {
          // Determine how much memory is contiguous
@@ -305,7 +305,7 @@ int32_t Gpu_AddNvidia(struct DmaDevice *dev, uint64_t arg) {
                buffer->dmaMapping = 0;
                nvidia_p2p_put_pages(0, 0, virt_start, buffer->pageTable);
                buffer->pageTable = 0;
-               atomic64_set(&data->tgid, 0);
+               if (pid == 0) atomic64_set(&data->tgid, 0);
                return -EINVAL;
             }
 
@@ -340,7 +340,7 @@ int32_t Gpu_AddNvidia(struct DmaDevice *dev, uint64_t arg) {
       }
    } else {
       dev_warn(dev->device, "Gpu_AddNvidia: failed to pin memory with address=0x%llx. ret=%i\n", dat.address, ret);
-      atomic64_set(&data->tgid, 0);
+      if (pid == 0) atomic64_set(&data->tgid, 0);
       return -1;
    }
 
