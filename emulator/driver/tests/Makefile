@@ -56,6 +56,12 @@ PGP_BIN := pgp_setmask_test
 PGP_OBJS := pgp_setmask_test.o
 PGP_INCLUDES := -I$(REPO_ROOT)/include -I$(REPO_ROOT)/pgpcard/include
 
+# Compile-time regression test for the version-selecting offset macros in
+# include/GpuAsyncRegs.h. All checks are static_asserts; main() only prints.
+GPU_REGS_BIN := gpu_async_regs_test
+GPU_REGS_OBJS := gpu_async_regs_test.o
+GPU_REGS_INCLUDES := -I$(REPO_ROOT)/include
+
 # Userspace regression test for dmaAddMaskBytes() in DmaDriver.h. Pure
 # header-only arithmetic on the mask byte array; no ioctl, no kernel module.
 DMA_BIN := dma_addmask_test
@@ -64,7 +70,7 @@ DMA_INCLUDES := -I$(REPO_ROOT)/include
 
 .PHONY: all test clean
 
-all: $(BIN) $(STUB_BIN) $(PGP_BIN) $(DMA_BIN)
+all: $(BIN) $(STUB_BIN) $(PGP_BIN) $(GPU_REGS_BIN) $(DMA_BIN)
 
 # prbs_cross_validate.c #includes ../src/prbs.c directly, so the kernel
 # source, its header, and the shim headers are real prerequisites.
@@ -93,16 +99,23 @@ pgp_setmask_test.o: pgp_setmask_test.cpp $(REPO_ROOT)/pgpcard/include/PgpDriver.
 $(PGP_BIN): $(PGP_OBJS)
 	$(CXX) $(CXXFLAGS) $(PGP_OBJS) -o $@ $(LDFLAGS)
 
+gpu_async_regs_test.o: gpu_async_regs_test.cpp $(REPO_ROOT)/include/GpuAsyncRegs.h
+	$(CXX) $(CXXFLAGS) $(GPU_REGS_INCLUDES) -c $< -o $@
+
+$(GPU_REGS_BIN): $(GPU_REGS_OBJS)
+	$(CXX) $(CXXFLAGS) $(GPU_REGS_OBJS) -o $@ $(LDFLAGS)
+
 dma_addmask_test.o: dma_addmask_test.cpp
 	$(CXX) $(CXXFLAGS) $(DMA_INCLUDES) -c $< -o $@
 
 $(DMA_BIN): $(DMA_OBJS)
 	$(CXX) $(CXXFLAGS) $(DMA_OBJS) -o $@ $(LDFLAGS)
 
-test: $(BIN) $(PGP_BIN) $(DMA_BIN)
+test: $(BIN) $(PGP_BIN) $(GPU_REGS_BIN) $(DMA_BIN)
 	./$(BIN)
 	./$(PGP_BIN)
+	./$(GPU_REGS_BIN)
 	./$(DMA_BIN)
 
 clean:
-	rm -f $(BIN) $(OBJS) $(STUB_BIN) $(STUB_OBJS) $(PGP_BIN) $(PGP_OBJS) $(DMA_BIN) $(DMA_OBJS)
+	rm -f $(BIN) $(OBJS) $(STUB_BIN) $(STUB_OBJS) $(PGP_BIN) $(PGP_OBJS) $(GPU_REGS_BIN) $(GPU_REGS_OBJS) $(DMA_BIN) $(DMA_OBJS)

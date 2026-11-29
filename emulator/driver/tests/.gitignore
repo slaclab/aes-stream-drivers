@@ -2,4 +2,5 @@ prbs_cross_validate
 stub_mmap_test
 pgp_setmask_test
 dma_addmask_test
+gpu_async_regs_test
 *.o
