@@ -1010,12 +1010,13 @@ static inline ssize_t dmaReadRegister(int32_t fd, uint64_t address, uint32_t* da
  * @param fd File descriptor for the DMA device.
  * @param offset Offset from the start of the register space to be mapped.
  * @param size Size of the memory region to map.
- * @return A pointer to the mapped memory region in user space, or MAP_FAILED on failure.
+ * @return A pointer to the mapped memory region in user space, or NULL on failure.
  */
 static inline void* dmaMapRegister(int32_t fd, off_t offset, uint32_t size) {
     uint32_t bSize;
     uint32_t bCount;
     off_t intOffset;
+    void* newmap;
 
     // Obtain buffer size and count from the DMA device
     bSize  = ioctl(fd, DMA_Get_Buff_Size, 0);
@@ -1025,7 +1026,8 @@ static inline void* dmaMapRegister(int32_t fd, off_t offset, uint32_t size) {
     intOffset = ((off_t)bSize * bCount) + offset;
 
     // Attempt to map the memory region into user space
-    return mmap(0, size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, intOffset);
+    newmap = mmap(0, size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, intOffset);
+    return newmap == MAP_FAILED ? NULL : newmap;
 }
 
 /**
