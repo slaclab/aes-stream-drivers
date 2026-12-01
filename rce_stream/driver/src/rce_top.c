@@ -105,9 +105,11 @@ int Rce_Probe(struct platform_device *pdev) {
 
    // Extract name. OF platform devices are named
    // "<translated-address>.<node-name>" with the address printed as an
-   // unpadded %llx, so the prefix length depends on the address.
+   // unpadded %llx, so the prefix length depends on the address. A name
+   // without a dot has no translatable reg, and so no register resource,
+   // and must not match.
    tmpName = strchr(pdev->name, '.');
-   tmpName = (tmpName != NULL) ? tmpName + 1 : pdev->name;
+   tmpName = (tmpName != NULL) ? tmpName + 1 : "";
 
    // Find matching entry
    tmpIdx = -1;
@@ -219,7 +221,7 @@ int Rce_Remove(struct platform_device *pdev) {
 
    // Extract name (same parse as Rce_Probe)
    tmpName = strchr(pdev->name, '.');
-   tmpName = (tmpName != NULL) ? tmpName + 1 : pdev->name;
+   tmpName = (tmpName != NULL) ? tmpName + 1 : "";
 
    // Find matching entry
    tmpIdx = -1;
