@@ -204,7 +204,7 @@ int gpuMapHostFpgaMem(GpuDmaBuffer_t* outmem, int fd, uint64_t offset, size_t si
     memset(outmem, 0, sizeof(*outmem));
 
     outmem->ptr = (uint8_t*)dmaMapRegister(fd, offset, size);
-    if (!outmem->ptr || outmem->ptr == (uint8_t*)MAP_FAILED) {
+    if (!outmem->ptr) {
         outmem->ptr = nullptr;
         return -1;
     }

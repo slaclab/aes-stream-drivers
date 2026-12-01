@@ -210,7 +210,7 @@ int main(int argc, char **argv) {
     * the driver programs in Gpu_AddNvidia / clears in Gpu_ClearBufferRegs can
     * be read back directly. */
    void *bar0 = dmaMapRegister(fd, GPU_ASYNC_CORE_OFFSET, GPU_ASYNC_CORE_SIZE);
-   if (bar0 == nullptr || bar0 == MAP_FAILED) {
+   if (bar0 == nullptr) {
       fprintf(stderr, "dmaMapRegister(GPU_ASYNC_CORE_OFFSET) failed: %s\n", strerror(errno));
       close(stub_fd);
       close(fd);
