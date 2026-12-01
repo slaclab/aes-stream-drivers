@@ -214,7 +214,7 @@ int Rce_Probe(struct platform_device *pdev) {
       pr_warn("%s: Probe: Device %s has no associated memory resource\n", MOD_NAME, pdev->name);
       return -EINVAL;
    }
-   
+
    // Select the device structure for the found device
    dev = &gDmaDevices[tmpIdx];
    pr_info("%s: Probe: Using index %i for %s.\n", MOD_NAME, tmpIdx, tmpName);

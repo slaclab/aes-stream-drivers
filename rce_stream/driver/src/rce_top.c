@@ -119,14 +119,14 @@ int Rce_Probe(struct platform_device *pdev) {
       pr_warn("%s: Probe: Matching device not found: %s.\n", MOD_NAME, pdev->name);
       return(-1);
    }
-   
+
    // Check that we actually have associated registers.
    res = platform_get_resource(pdev, IORESOURCE_MEM, 0);
    if ( !res ) {
       pr_warn("%s: Probe: Device %s has no associated memory resource\n", MOD_NAME, pdev->name);
       return -EINVAL;
    }
-   
+
    dev = &gDmaDevices[tmpIdx];
 
    pr_info("%s: Probe: Using index %i for %s.\n", MOD_NAME, tmpIdx, tmpName);
