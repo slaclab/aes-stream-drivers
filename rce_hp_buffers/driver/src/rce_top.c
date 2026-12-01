@@ -82,8 +82,11 @@ int Rce_Probe(struct platform_device *pdev) {
    const char * tmpName;
    int32_t      tmpIdx;
 
-   // Extract name
-   tmpName = pdev->name + 9;
+   // Extract name. OF platform devices are named
+   // "<translated-address>.<node-name>" with the address printed as an
+   // unpadded %llx, so the prefix length depends on the address.
+   tmpName = strchr(pdev->name, '.');
+   tmpName = (tmpName != NULL) ? tmpName + 1 : pdev->name;
 
    // Find matching entry
    tmpIdx = -1;
@@ -147,7 +150,9 @@ int Rce_Remove(struct platform_device *pdev) {
 
    pr_info("%s: Remove: Remove called.\n", MOD_NAME);
 
-   tmpName = pdev->name + 9;
+   // Extract name (same parse as Rce_Probe)
+   tmpName = strchr(pdev->name, '.');
+   tmpName = (tmpName != NULL) ? tmpName + 1 : pdev->name;
 
    // Find matching entry
    tmpIdx = -1;

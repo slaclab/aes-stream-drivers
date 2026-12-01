@@ -191,8 +191,11 @@ int Rce_Probe(struct platform_device *pdev) {
    uint32_t dmaVer;
    int32_t ret = -1;
 
-   // Extract device name from platform device structure
-   tmpName = pdev->name + 9;
+   // Extract device name from platform device structure. OF platform devices
+   // are named "<translated-address>.<node-name>" with the address printed
+   // as an unpadded %llx, so the prefix length depends on the address.
+   tmpName = strchr(pdev->name, '.');
+   tmpName = (tmpName != NULL) ? tmpName + 1 : pdev->name;
 
    // Search for a matching device name in the predefined device names list
    tmpIdx = -1;
@@ -357,8 +360,9 @@ int Rce_Remove(struct platform_device *pdev) {
    // Disable runtime power management before removing the device
    pm_runtime_disable(&pdev->dev);
 
-   // Extract the device name suffix for identification
-   tmpName = pdev->name + 9;
+   // Extract the device name suffix for identification (same parse as Rce_Probe)
+   tmpName = strchr(pdev->name, '.');
+   tmpName = (tmpName != NULL) ? tmpName + 1 : pdev->name;
 
    // Search for the matching device entry in the global device list
    tmpIdx = -1;
