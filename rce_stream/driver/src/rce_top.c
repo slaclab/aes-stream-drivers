@@ -98,18 +98,17 @@ module_platform_driver(Rce_DmaPdrv);
 // Create and init device
 int Rce_Probe(struct platform_device *pdev) {
    struct DmaDevice *dev;
+   struct resource *res;
 
    int32_t      x;
-   const char * tmpName;
+   const char * tmpName = NULL;
    int32_t      tmpIdx;
-
-   // Extract name
-   tmpName = pdev->name + 9;
 
    // Find matching entry
    tmpIdx = -1;
    for ( x=0; x < MAX_DMA_DEVICES; x++ ) {
-      if (strcmp(tmpName, RceDevNames[x]) == 0) {
+      if (of_node_name_eq(pdev->dev.of_node, RceDevNames[x])) {
+         tmpName = RceDevNames[x];
          tmpIdx = x;
          break;
       }
@@ -117,9 +116,17 @@ int Rce_Probe(struct platform_device *pdev) {
 
    // Matching device not found
    if ( tmpIdx < 0 ) {
-      pr_warn("%s: Probe: Matching device not found: %s.\n", MOD_NAME, tmpName);
+      pr_warn("%s: Probe: Matching device not found: %s.\n", MOD_NAME, pdev->name);
       return(-1);
    }
+
+   // Check that we actually have associated registers.
+   res = platform_get_resource(pdev, IORESOURCE_MEM, 0);
+   if ( !res ) {
+      pr_warn("%s: Probe: Device %s has no associated memory resource\n", MOD_NAME, pdev->name);
+      return -ENODEV;
+   }
+
    dev = &gDmaDevices[tmpIdx];
 
    pr_info("%s: Probe: Using index %i for %s.\n", MOD_NAME, tmpIdx, tmpName);
@@ -135,8 +142,8 @@ int Rce_Probe(struct platform_device *pdev) {
    strcpy(dev->devName,tmpName);//NOLINT
 
    // Get Base Address of registers from pci structure.
-   dev->baseAddr = pdev->resource[0].start;
-   dev->baseSize = pdev->resource[0].end - pdev->resource[0].start + 1;
+   dev->baseAddr = res->start;
+   dev->baseSize = resource_size(res);
 
    // Get IRQ from pci_dev structure.
    dev->irq = irq_of_parse_and_map(pdev->dev.of_node, 0);;
@@ -195,8 +202,8 @@ int Rce_Probe(struct platform_device *pdev) {
    /* not available on arm64 */
 #if !defined( __aarch64__)
    if ( (dev->cfgMode & BUFF_ARM_ACP) || (dev->cfgMode & AXIS2_RING_ACP) ) {
-       set_dma_ops(&pdev->dev, &arm_coherent_dma_ops);
-       dev_info(dev->device, "Probe: Set COHERENT DMA =%i\n", dev->cfgMode);
+      set_dma_ops(&pdev->dev, &arm_coherent_dma_ops);
+      dev_info(dev->device, "Probe: Set COHERENT DMA =%i\n", dev->cfgMode);
    }
 #endif
    // Call common dma init function
@@ -211,19 +218,16 @@ int Rce_Remove(struct platform_device *pdev) {
 void Rce_Remove(struct platform_device *pdev) {
 #endif
    int32_t      x;
-   const char * tmpName;
    int32_t      tmpIdx;
 
    struct DmaDevice *dev = NULL;
 
    pr_info("%s: Remove: Remove called.\n", MOD_NAME);
 
-   tmpName = pdev->name + 9;
-
    // Find matching entry
    tmpIdx = -1;
    for ( x=0; x < MAX_DMA_DEVICES; x++ ) {
-      if (strcmp(tmpName, RceDevNames[x]) == 0) {
+      if (of_node_name_eq(pdev->dev.of_node, RceDevNames[x])) {
          tmpIdx = x;
          break;
       }
