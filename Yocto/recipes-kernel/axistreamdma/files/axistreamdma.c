@@ -212,7 +212,7 @@ int Rce_Probe(struct platform_device *pdev) {
    res = platform_get_resource(pdev, IORESOURCE_MEM, 0);
    if ( !res ) {
       pr_warn("%s: Probe: Device %s has no associated memory resource\n", MOD_NAME, pdev->name);
-      return -EINVAL;
+      return -ENODEV;
    }
 
    // Select the device structure for the found device
