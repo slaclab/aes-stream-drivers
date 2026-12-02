@@ -20,14 +20,25 @@
 #include <linux/types.h>
 #include <linux/device.h>
 #include <linux/platform_device.h>
+#include <linux/version.h>
 
 #define MAX_DMA_DEVICES 1
+
+#if LINUX_VERSION_CODE < KERNEL_VERSION(6, 11, 0)
+#define PLATREMOVE_RETURNS_INT 1
+#else
+#define PLATREMOVE_RETURNS_INT 0
+#endif
 
 // Create and init device
 int Rce_Probe(struct platform_device *pdev);
 
 // Cleanup device
+#if PLATREMOVE_RETURNS_INT
 int Rce_Remove(struct platform_device *pdev);
+#else
+void Rce_Remove(struct platform_device *pdev);
+#endif
 
 #endif
 

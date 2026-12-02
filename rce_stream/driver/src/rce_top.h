@@ -25,6 +25,13 @@
 #include <linux/types.h>
 #include <linux/device.h>
 #include <linux/platform_device.h>
+#include <linux/version.h>
+
+#if LINUX_VERSION_CODE < KERNEL_VERSION(6, 11, 0)
+#define PLATREMOVE_RETURNS_INT 1
+#else
+#define PLATREMOVE_RETURNS_INT 0
+#endif
 
 /**
  * MAX_DMA_DEVICES - Maximum number of DMA devices supported.
@@ -50,8 +57,12 @@ int Rce_Probe(struct platform_device *pdev);
  * associated with a given platform device. It is called by the Linux
  * kernel during the device removal process.
  *
- * Return: 0 on success, error code on failure.
+ * Return: 0 on success, error code on failure (for kernels <6.11; void on 6.11+)
  */
+#if PLATREMOVE_RETURNS_INT
 int Rce_Remove(struct platform_device *pdev);
+#else
+void Rce_Remove(struct platform_device *pdev);
+#endif
 
 #endif  // __RCE_TOP_H__
