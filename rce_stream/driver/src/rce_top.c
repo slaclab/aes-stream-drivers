@@ -205,7 +205,11 @@ int Rce_Probe(struct platform_device *pdev) {
 
 
 // Cleanup device
+#if PLATREMOVE_RETURNS_INT
 int Rce_Remove(struct platform_device *pdev) {
+#else
+void Rce_Remove(struct platform_device *pdev) {
+#endif
    int32_t      x;
    const char * tmpName;
    int32_t      tmpIdx;
@@ -228,7 +232,11 @@ int Rce_Remove(struct platform_device *pdev) {
    // Matching device not found
    if ( tmpIdx < 0 ) {
       pr_info("%s: Remove: Matching device not found.\n", MOD_NAME);
+#if PLATREMOVE_RETURNS_INT
       return(-1);
+#else
+      return;
+#endif
    }
    dev = &gDmaDevices[tmpIdx];
 
@@ -238,7 +246,9 @@ int Rce_Remove(struct platform_device *pdev) {
    // Call common dma init function
    Dma_Clean(dev);
    pr_info("%s: Remove: Driver is unloaded.\n", MOD_NAME);
+#if PLATREMOVE_RETURNS_INT
    return(0);
+#endif
 }
 
 // Parameters
