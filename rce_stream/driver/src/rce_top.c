@@ -143,7 +143,7 @@ int Rce_Probe(struct platform_device *pdev) {
 
    // Get Base Address of registers from pci structure.
    dev->baseAddr = res->start;
-   dev->baseSize = res->end - res->start + 1;
+   dev->baseSize = resource_size(res);
 
    // Get IRQ from pci_dev structure.
    dev->irq = irq_of_parse_and_map(pdev->dev.of_node, 0);;
