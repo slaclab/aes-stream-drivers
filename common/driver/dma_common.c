@@ -813,10 +813,15 @@ ssize_t Dma_Write(struct file *filp, __user const char *buffer, size_t count, lo
       return -1;
    }
 
-   // Validate destination
+   // Validate destination. wr.dest is user supplied, so range check it
+   // before it is used to index destMask.
+   if (wr.dest >= DMA_MAX_DEST) {
+      dev_warn(dev->device, "Write: Invalid destination %u.\n", wr.dest);
+      return -1;
+   }
    destByte = wr.dest / 8;
    destBit = 1 << (wr.dest % 8);
-   if ((wr.dest >= DMA_MAX_DEST) || ((destBit & dev->destMask[destByte]) == 0)) {
+   if ((destBit & dev->destMask[destByte]) == 0) {
       dev_warn(dev->device, "Write: Invalid destination. Byte %i, Got=0x%x. Mask=0x%x.\n",
                destByte, destBit, dev->destMask[destByte]);
       return -1;
@@ -938,6 +943,8 @@ static ssize_t Dma_Ret_Indexes(struct file *filp, uint32_t cmd, __user void* arg
          }
       } else {
          dev_warn(dev->device, "Command: Invalid index posted: %i.\n", desc->indexScratch[x]);
+         // Hand back the RX buffers this call already claimed
+         dev->hwFunc->retRxBuffer(dev, desc->buffListScratch, bCnt);
          // Clear the entries used by this call for subsequent operations, just in case.
          memset(desc->buffListScratch, 0, sizeof(struct DmaBuffer*) * bCnt);
          memset(desc->indexScratch, 0, sizeof(uint32_t) * cnt);
@@ -1277,8 +1284,10 @@ int Dma_Mmap(struct file *filp, struct vm_area_struct *vma) {
          return -1;
       }
 
-      // Validate size and alignment
-      if ((vsize < dev->cfgSize) || (offset % dev->cfgSize) != 0) {
+      // Validate size and alignment. The upper bound matters for the stream and
+      // ACP paths below: io_remap_pfn_range() maps exactly vsize bytes, so an
+      // oversized request would expose memory beyond this buffer.
+      if ((vsize < dev->cfgSize) || (vsize > PAGE_ALIGN(dev->cfgSize)) || (offset % dev->cfgSize) != 0) {
          dev_warn(dev->device, "map: Invalid map size (%li) and offset (%li). cfgSize=%i\n",
                   vsize, offset, dev->cfgSize);
          return -1;
@@ -1309,8 +1318,16 @@ int Dma_Mmap(struct file *filp, struct vm_area_struct *vma) {
       relMap = offset - base;
       physical = dev->baseAddr + relMap;
 
-      // Validate mapping range
-      if ((dev->base + relMap) < dev->rwBase) {
+      // Validate mapping range: the window must lie entirely inside the
+      // read/write region (same bounds as Dma_RegPtr()) and inside BAR0
+      // itself. rwSize is derived from the fixed register map rather than
+      // the probed BAR length, so a device with a smaller BAR0 (the emulator
+      // under memory pressure) is bounded by baseSize as well. The baseSize
+      // term is only evaluated once relMap is known to be inside the
+      // read/write window, so relMap + vsize cannot overflow.
+      if (((dev->base + relMap) < dev->rwBase) ||
+          ((dev->base + relMap + vsize) > (dev->rwBase + dev->rwSize)) ||
+          ((relMap + vsize) > (off_t)dev->baseSize)) {
          dev_warn(dev->device, "map: Bad map range. start 0x%.8lx, end 0x%.8lx, offset %li, size %li, relMap %li\n",
                   vma->vm_start, vma->vm_end, offset, vsize, relMap);
          return -1;

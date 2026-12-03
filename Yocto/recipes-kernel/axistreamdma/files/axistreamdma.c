@@ -185,19 +185,18 @@ module_platform_driver(Rce_DmaPdrv);
  */
 int Rce_Probe(struct platform_device *pdev) {
    struct DmaDevice *dev;
+   struct resource *res;
    int32_t x;
-   const char *tmpName;
+   const char *tmpName = NULL;
    int32_t tmpIdx;
    uint32_t dmaVer;
    int32_t ret = -1;
 
-   // Extract device name from platform device structure
-   tmpName = pdev->name + 9;
-
    // Search for a matching device name in the predefined device names list
    tmpIdx = -1;
    for (x = 0; x < MAX_DMA_DEVICES; x++) {
-      if (strcmp(tmpName, RceDevNames[x]) == 0) {
+      if (of_node_name_eq(pdev->dev.of_node, RceDevNames[x])) {
+         tmpName = RceDevNames[x];
          tmpIdx = x;
          break;
       }
@@ -205,8 +204,15 @@ int Rce_Probe(struct platform_device *pdev) {
 
    // Log warning and exit if no matching device is found
    if (tmpIdx < 0) {
-      pr_warn("%s: Probe: Matching device not found: %s.\n", MOD_NAME, tmpName);
+      pr_warn("%s: Probe: Matching device not found: %s.\n", MOD_NAME, pdev->name);
       return -1;
+   }
+
+   // Check that we actually have associated registers.
+   res = platform_get_resource(pdev, IORESOURCE_MEM, 0);
+   if ( !res ) {
+      pr_warn("%s: Probe: Device %s has no associated memory resource\n", MOD_NAME, pdev->name);
+      return -ENODEV;
    }
 
    // Select the device structure for the found device
@@ -224,8 +230,8 @@ int Rce_Probe(struct platform_device *pdev) {
    }
 
    // Retrieve the base address and size of the device's memory from the platform device
-   dev->baseAddr = pdev->resource[0].start;
-   dev->baseSize = pdev->resource[0].end - pdev->resource[0].start + 1;
+   dev->baseAddr = res->start;
+   dev->baseSize = resource_size(res);
 
    // Obtain the device's IRQ number from the platform device
    dev->irq = irq_of_parse_and_map(pdev->dev.of_node, 0);
@@ -347,7 +353,6 @@ void Rce_Remove(struct platform_device *pdev) {
 int Rce_Remove(struct platform_device *pdev) {
 #endif
    int32_t x;
-   const char *tmpName;
    int32_t tmpIdx;
    unsigned int irq_to_dispose;
    struct DmaDevice *dev = NULL;
@@ -357,13 +362,10 @@ int Rce_Remove(struct platform_device *pdev) {
    // Disable runtime power management before removing the device
    pm_runtime_disable(&pdev->dev);
 
-   // Extract the device name suffix for identification
-   tmpName = pdev->name + 9;
-
    // Search for the matching device entry in the global device list
    tmpIdx = -1;
    for (x = 0; x < MAX_DMA_DEVICES; x++) {
-      if (strcmp(tmpName, RceDevNames[x]) == 0) {
+      if (of_node_name_eq(pdev->dev.of_node, RceDevNames[x])) {
          tmpIdx = x;
          break;
       }

@@ -174,9 +174,10 @@ inline void AxisG2_WriteTx(struct DmaBuffer *buff, __iomem struct AxisG2Reg *reg
    uint32_t dest;
    uint32_t chan;
 
-   // Configure buffer flags for transmission
+   // Configure buffer flags for transmission. The TX descriptor has no timeout
+   // bit: bits[7:4] carry the channel (128-bit) or buffer index (64-bit), so
+   // flags[17] (RX timeout) must not be forwarded here.
    rdData[0]  = (buff->flags >> 13) & 0x00000008;  // bit[3] = continue = flags[16]
-   rdData[0] |= (buff->flags >> 13) & 0x00000010;  // bit[4] = timeout = flags[17]
    rdData[0] |= (buff->flags <<  8) & 0x00FF0000;  // Bits[23:16] = lastUser = flags[15:8]
    rdData[0] |= (buff->flags << 24) & 0xFF000000;  // Bits[31:24] = firstUser = flags[7:0]
 
@@ -232,6 +233,7 @@ uint32_t AxisG2_Process(struct DmaDevice * dev, __iomem struct AxisG2Reg *reg, s
    struct AxisG2Return ret;
 
    uint32_t x;
+   uint32_t bg;
    uint32_t bCnt;
    uint32_t rCnt;
    uint32_t handleCount;
@@ -321,9 +323,11 @@ uint32_t AxisG2_Process(struct DmaDevice * dev, __iomem struct AxisG2Reg *reg, s
                 dmaQueuePushIrq(&(hwData->wrQueue), buff);
             }
 
-            // Background operation handling
-            if ( (hwData->bgEnable >> buff->id) & 0x1 ) {
-               writel(0x1, &(reg->bgCount[buff->id]));
+            // Background operation handling. buff->id is the full 8-bit
+            // tId, but the firmware counts buffer groups on tId[2:0].
+            bg = buff->id & 0x7;
+            if ( (hwData->bgEnable >> bg) & 0x1 ) {
+               writel(0x1, &(reg->bgCount[bg]));
             }
 
          // Lane/VC is open; add to RX queue
@@ -735,9 +739,11 @@ void AxisG2_Clear(struct DmaDevice *dev) {
       dma_free_coherent(dev->device, size, hwData->readAddr, hwData->readHandle);
    }
 
-   // Free the buffer list if descriptor 128-bit mode is enabled.
+   // Free the buffer list and software queues if descriptor 128-bit mode is enabled.
    if (hwData->desc128En) {
       kfree(hwData->buffList);
+      dmaQueueFree(&hwData->rdQueue);
+      dmaQueueFree(&hwData->wrQueue);
    }
 
    // Finally, free the hardware data structure itself.
@@ -762,6 +768,7 @@ void AxisG2_RetRxBuffer(struct DmaDevice *dev, struct DmaBuffer **buff, uint32_t
    __iomem struct AxisG2Reg *reg;
    struct AxisG2Data *hwData;
    uint32_t x;
+   uint32_t bg;
 
    reg = (__iomem struct AxisG2Reg *)dev->reg;
    hwData = (struct AxisG2Data *)dev->hwData;
@@ -783,11 +790,13 @@ void AxisG2_RetRxBuffer(struct DmaDevice *dev, struct DmaBuffer **buff, uint32_t
    if (hwData->desc128En) {
       dmaQueuePushList(&(hwData->wrQueue), buff, count);
 
-      // Handle buffer group credits if background operation is enabled
+      // Handle buffer group credits if background operation is enabled.
+      // The firmware counts buffer groups on tId[2:0], so mask the id.
       if (hwData->bgEnable != 0) {
          for (x = 0; x < count; x++) {
-            if ((hwData->bgEnable >> buff[x]->id) & 0x1) {
-               writel(0x1, &(reg->bgCount[buff[x]->id]));
+            bg = buff[x]->id & 0x7;
+            if ((hwData->bgEnable >> bg) & 0x1) {
+               writel(0x1, &(reg->bgCount[bg]));
             }
          }
       }
