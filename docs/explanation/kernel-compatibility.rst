@@ -7,6 +7,10 @@ evolved, and several subsystem function signatures changed across that period. R
 requiring a specific kernel version, the driver uses ``LINUX_VERSION_CODE`` compile-time guards
 to select the correct API call for each kernel generation.
 
+The ARM platform drivers (``rce_stream``, ``rce_hp_buffers`` and the Yocto ``axistreamdma``
+recipe) require kernel 5.0 or later. They match device tree nodes with ``of_node_name_eq()``,
+which was added in 4.19.
+
 How the Guards Work
 -------------------
 

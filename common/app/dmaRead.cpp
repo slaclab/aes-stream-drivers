@@ -141,13 +141,17 @@ int main(int argc, char **argv) {
          tok = strtok(NULL, ",");
       }
    }
-   dmaSetMaskBytes(s, mask);
+   if (dmaSetMaskBytes(s, mask) != 0) {
+      printf("Failed to set destination mask!\n");
+      close(s);
+      return 1;
+   }
    maxSize = 1024*1024*2;
 
    if (args.idxEn) {
       if ( (dmaBuffers = dmaMapDma(s, &dmaCount, &dmaSize)) == NULL ) {
          printf("Failed to map dma buffers!\n");
-         return 0;
+         return 1;
       }
       if (args.verbose) {
          printf("Mapped %u buffers of %u bytes (%.2f MB total)\n",
@@ -156,7 +160,7 @@ int main(int argc, char **argv) {
    } else {
       if ((rxData = malloc(maxSize)) == NULL) {
          printf("Failed to allocate rxData!\n");
-         return 0;
+         return 1;
       }
    }
 
