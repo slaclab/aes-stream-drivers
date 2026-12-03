@@ -736,9 +736,11 @@ void AxisG2_Clear(struct DmaDevice *dev) {
       dma_free_coherent(dev->device, size, hwData->readAddr, hwData->readHandle);
    }
 
-   // Free the buffer list if descriptor 128-bit mode is enabled.
+   // Free the buffer list and software queues if descriptor 128-bit mode is enabled.
    if (hwData->desc128En) {
       kfree(hwData->buffList);
+      dmaQueueFree(&hwData->rdQueue);
+      dmaQueueFree(&hwData->wrQueue);
    }
 
    // Finally, free the hardware data structure itself.
