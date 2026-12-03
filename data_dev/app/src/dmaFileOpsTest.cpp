@@ -178,8 +178,8 @@ int main(int argc, char **argv) {
    //     the emulator falls back to.
    {
       void * p = dmaMapRegister(fd, 0x01000000, 4096);
-      if (p == MAP_FAILED) {
-         printf("PASS: dmaMapRegister(offset past BAR0) = MAP_FAILED\n");
+      if (p == NULL) {
+         printf("PASS: dmaMapRegister(offset past BAR0) = NULL\n");
          passed++;
       } else {
          printf("FAIL: dmaMapRegister(offset past BAR0) succeeded (%p)\n", p);
@@ -188,8 +188,8 @@ int main(int argc, char **argv) {
       }
 
       p = dmaMapRegister(fd, 0x00FFF000, 8192);
-      if (p == MAP_FAILED) {
-         printf("PASS: dmaMapRegister(length past BAR0) = MAP_FAILED\n");
+      if (p == NULL) {
+         printf("PASS: dmaMapRegister(length past BAR0) = NULL\n");
          passed++;
       } else {
          printf("FAIL: dmaMapRegister(length past BAR0) succeeded (%p)\n", p);
@@ -198,12 +198,12 @@ int main(int argc, char **argv) {
       }
 
       p = dmaMapRegister(fd, 0x00020000, 4096);
-      if (p != MAP_FAILED) {
+      if (p != NULL) {
          printf("PASS: dmaMapRegister(in range) = %p\n", p);
          passed++;
          dmaUnMapRegister(fd, p, 4096);
       } else {
-         printf("FAIL: dmaMapRegister(in range) = MAP_FAILED errno=%d\n", errno);
+         printf("FAIL: dmaMapRegister(in range) = NULL errno=%d\n", errno);
          errors++;
       }
    }
