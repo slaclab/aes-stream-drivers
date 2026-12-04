@@ -114,7 +114,8 @@ int Map_Init(void) {
    dev.maps->next = NULL;
 
    // Map space
-   dev.maps->base = ioremap_wc(dev.maps->addr, MAP_SIZE);
+   // Not write-combined: each register access must reach the bus as a single 32-bit transfer
+   dev.maps->base = ioremap(dev.maps->addr, MAP_SIZE);
    if (!dev.maps->base) {
       printk(KERN_ERR MOD_NAME " Init: Could not map memory addr %p with size 0x%x.\n", (void *)dev.maps->addr, MAP_SIZE);
       kfree(dev.maps);
@@ -185,6 +186,9 @@ uint8_t * Map_Find(uint32_t addr) {
       return (NULL);
    }
 
+   // Registers are accessed as 32-bit words, which a device mapping requires to be aligned
+   if (addr & 0x3) return (NULL);
+
    while (cur != NULL) {
       // Current pointer matches
       if ( (addr >= cur->addr) && (addr < (cur->addr + MAP_SIZE)) )
@@ -201,8 +205,8 @@ uint8_t * Map_Find(uint32_t addr) {
          // Compute new base
          new->addr = (addr / MAP_SIZE) * MAP_SIZE;
 
-         // Map space
-         new->base = ioremap_wc(new->addr, MAP_SIZE);
+         // Map space (not write-combined)
+         new->base = ioremap(new->addr, MAP_SIZE);
          if (!new->base) {
             printk(KERN_ERR MOD_NAME " Map_Find: Could not map memory addr %p (%p) with size 0x%x.\n", (void *)new->addr, (void*)addr, MAP_SIZE);
             kfree(new);
