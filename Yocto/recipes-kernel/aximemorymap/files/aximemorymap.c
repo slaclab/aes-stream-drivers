@@ -205,7 +205,8 @@ int Map_Init(void) {
    dev.maps->next = NULL;
 
    // Step 9: Map initial memory space
-   dev.maps->base = ioremap_wc(dev.maps->addr, MAP_SIZE);
+   // Not write-combined: each register access must reach the bus as a single 32-bit transfer
+   dev.maps->base = ioremap(dev.maps->addr, MAP_SIZE);
    if (!dev.maps->base) {
       pr_err("%s: Init: Could not map memory addr 0x%llx with size 0x%x.\n", MOD_NAME, (uint64_t)dev.maps->addr, MAP_SIZE);
       kfree(dev.maps);  // Clean up on failure
@@ -309,7 +310,8 @@ int Map_Release(struct inode *inode, struct file *filp) {
  * This function searches the existing memory maps for the address. If the address
  * is within the allowed ranges and not already mapped, it allocates a new memory map.
  * It ensures the address falls within predefined ranges before attempting to map,
- * returning NULL for addresses outside these ranges or on allocation failure.
+ * returning NULL for addresses outside these ranges, addresses that are not
+ * 32-bit aligned, or on allocation failure.
  *
  * Return: Pointer to the mapped address space on success, NULL on failure.
  */
@@ -328,6 +330,9 @@ uint8_t *Map_Find(uint64_t addr) {
       return (NULL);
    }
 
+   // Registers are accessed as 32-bit words, which a device mapping requires to be aligned
+   if (addr & 0x3) return (NULL);
+
    // Search for existing map or allocate new
    while (cur != NULL) {
       // If current map contains address, return offset within map
@@ -343,7 +348,7 @@ uint8_t *Map_Find(uint64_t addr) {
          }
 
          new->addr = (addr / MAP_SIZE) * MAP_SIZE;  // Align to MAP_SIZE
-         new->base = ioremap_wc(new->addr, MAP_SIZE);  // Map physical address
+         new->base = ioremap(new->addr, MAP_SIZE);  // Map physical address (not write-combined)
          if (!new->base) {
             pr_err("%s: Map_Find: Could not map memory addr 0x%llx (0x%llx) with size 0x%x.\n",
                    MOD_NAME, (uint64_t)new->addr, (uint64_t)addr, MAP_SIZE);
