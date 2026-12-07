@@ -840,6 +840,10 @@ ssize_t Dma_Write(struct file *filp, __user const char *buffer, size_t count, lo
          dev_warn(dev->device, "Write: Invalid index posted: %i.\n", wr.index);
          return -1;
       }
+      if (buff->userHas != desc) {
+         dev_warn(dev->device, "Write: Index %i is not owned by this descriptor.\n", wr.index);
+         return -1;
+      }
       buff->userHas = NULL;
    } else {
       // Retrieve a transmit buffer and copy data from user space
