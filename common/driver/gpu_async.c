@@ -113,7 +113,8 @@ int32_t Gpu_Init(struct DmaDevice *dev, uint32_t offset) {
  * It supports adding and removing NVIDIA Memory. If the command
  * is not recognized, it logs a warning and returns an error.
  *
- * Return: 0 on success, -1 on error.
+ * Return: command-specific value (the buffer count for GPU_Get_Max_Buffers),
+ * 0 on success, a negative errno or -1 on error.
  */
 int32_t Gpu_Command(struct DmaDevice *dev, uint32_t cmd, uint64_t arg) {
    struct GpuData* data = dev->utilData;
@@ -475,13 +476,12 @@ static void Gpu_ClearBufferRegs(struct DmaDevice* dev) {
  * @dev: pointer to the DMA device structure
  * @arg: argument specifying additional command or data (unused in this function)
  *
- * This function unmaps the write and read buffer memory previously mapped for NVIDIA GPU,
- * using the NVIDIA Peer-to-Peer (P2P) DMA API. It iterates over the write and read buffers,
- * unmaps each using nvidia_p2p_dma_unmap_pages, and releases the pages with nvidia_p2p_put_pages.
- * Finally, it resets the buffers' count and disables a specific hardware functionality
- * by writing to a register.
+ * This function disables the GpuAsyncCore engines and clears the buffer address
+ * registers (Gpu_ClearBufferRegs), then unmaps the write and read buffers with
+ * nvidia_p2p_dma_unmap_pages. The pages stay pinned until the NVIDIA driver invokes
+ * the Gpu_FreeNvidia callback. Only the process that registered the buffers may call it.
  *
- * Return: Always returns 0 indicating success.
+ * Return: 0 on success, -EBUSY if the caller does not own the GpuAsyncCore state.
  */
 int32_t Gpu_RemNvidia(struct DmaDevice *dev, uint64_t arg) {
    uint32_t x;
