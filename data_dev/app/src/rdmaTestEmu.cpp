@@ -382,7 +382,8 @@ static void runSimpleLoop(GpuAsyncCoreRegs &regs, int fd, int bufCnt,
    }
 
    /* Set max FPGA->GPU write size before re-enabling direction bits.
-    * Per rdmaTest.cu convention: RemoteWriteMaxSize holds the PAYLOAD
+    * The driver (Gpu_AddNvidia) programs RemoteWriteMaxSize as each
+    * buffer is registered; this test then overrides it with the PAYLOAD
     * size (what the emulator writes as hdr.size and the number of PRBS
     * bytes it fills at kva + dmaHeaderSize). Buffer total = payload +
     * dmaHeaderSize. bufSize is the 64KB-multiple buffer allocation,
