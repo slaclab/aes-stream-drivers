@@ -115,12 +115,12 @@ int main(int argc, char **argv) {
    if (args.idxEn) {
       if ((dmaBuffers = dmaMapDma(s, &dmaCount, &dmaSize)) == NULL) {
          printf("Failed to map dma buffers!\n");
-         return(0);
+         return(1);
       }
    } else {
       if ((rxData = malloc(maxSize)) == NULL) {
          printf("Failed to allocate rxData!\n");
-         return(0);
+         return(1);
       }
    }
 
