@@ -230,7 +230,8 @@ static dma_addr_t emu_reconstruct_handle(uint32_t lo, uint32_t hi)
  * FIFO capture: detect on the LAST-written register
  *
  * 128-bit WriteFree: driver writes writeFifoB then writeFifoA
- *   => detect on writeFifoA (non-zero: contains buffer index)
+ *   => detect on writeFifoA != EMU_FIFO_EMPTY.  Buffer index 0 is
+ *      encoded as 0, so a non-zero test would never capture it.
  *
  * 128-bit WriteTx: driver writes readFifoD, readFifoC, readFifoB, readFifoA
  *   => detect on readFifoA CAN be zero (flags=0,chan=0,dest=0,cont=0).
@@ -244,12 +245,12 @@ static bool emu_capture_free_one(struct emu_dma_engine *eng)
    dma_addr_t handle;
 
    fifo_a = emu_reg_read(eng, EMU_REG_WRITEFIFOA);
-   if (fifo_a == 0)
+   if (fifo_a == EMU_FIFO_EMPTY)
       return false;
 
    fifo_b = emu_reg_read(eng, EMU_REG_WRITEFIFOB);
 
-   emu_reg_write(eng, EMU_REG_WRITEFIFOA, 0);
+   emu_reg_write(eng, EMU_REG_WRITEFIFOA, EMU_FIFO_EMPTY);
 
    index = fifo_a & 0x0FFFFFFF;
    handle = emu_reconstruct_handle(fifo_a, fifo_b);
@@ -473,6 +474,10 @@ static int emu_poll_thread_fn(void *data)
             /* Drop a TX that emu_process_tx left pending for a free RX
              * buffer: its buffer belongs to the departing driver. */
             emu_reg_write(eng, EMU_REG_READFIFOB, 0);
+
+            /* Likewise drop a WriteFree the departing driver pushed that
+             * the poll thread has not captured yet. */
+            emu_reg_write(eng, EMU_REG_WRITEFIFOA, EMU_FIFO_EMPTY);
 
             spin_lock_irqsave(&eng->free_lock, flags);
             eng->free_count = 0;
