@@ -1,7 +1,7 @@
 #!/usr/bin/bash
 
-# Location of the driver
-DRV="$PWD/../driver/datadev.ko"
+# Location of the driver, relative to this script rather than the caller's cwd
+DRV="$(dirname "$(readlink -f "$0")")/../driver/datadev.ko"
 
 # Size of the buffer, 128K default
 BUFF_SIZE=131072
@@ -51,22 +51,23 @@ BG_THOLD6=0
 # Buffer Group Threshold 7
 BG_THOLD7=0
 
-# Attempt to load the driver
-/usr/bin/insmod $DRV cfgSize=$BUFF_SIZE \
-                     cfgRxCount=$BUFF_RX \
-                     cfgTxCount=$BUFF_TX \
-                     cfgMode=$BUFF_MODE \
-                     cfgCont=$RX_CONT \
-                     cfgIrqHold=$IRQ_HOLD \
-                     cfgIrqDis=$IRQ_DIS \
-                     cfgBgThold0=$BG_THOLD0 \
-                     cfgBgThold1=$BG_THOLD1 \
-                     cfgBgThold2=$BG_THOLD2 \
-                     cfgBgThold3=$BG_THOLD3 \
-                     cfgBgThold4=$BG_THOLD4 \
-                     cfgBgThold5=$BG_THOLD5 \
-                     cfgBgThold6=$BG_THOLD6 \
-                     cfgBgThold7=$BG_THOLD7
+# Attempt to load the driver. insmod is resolved through PATH: kmod installs
+# it under /usr/sbin on Ubuntu/Rocky and /usr/bin on merged-bin distributions.
+insmod "$DRV" cfgSize=$BUFF_SIZE \
+              cfgRxCount=$BUFF_RX \
+              cfgTxCount=$BUFF_TX \
+              cfgMode=$BUFF_MODE \
+              cfgCont=$RX_CONT \
+              cfgIrqHold=$IRQ_HOLD \
+              cfgIrqDis=$IRQ_DIS \
+              cfgBgThold0=$BG_THOLD0 \
+              cfgBgThold1=$BG_THOLD1 \
+              cfgBgThold2=$BG_THOLD2 \
+              cfgBgThold3=$BG_THOLD3 \
+              cfgBgThold4=$BG_THOLD4 \
+              cfgBgThold5=$BG_THOLD5 \
+              cfgBgThold6=$BG_THOLD6 \
+              cfgBgThold7=$BG_THOLD7
 
 # Check results
 if [ $? -eq 0 ]
