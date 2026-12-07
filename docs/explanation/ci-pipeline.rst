@@ -147,11 +147,12 @@ without ``cfgMode`` and therefore runs with the driver default,
      - Sustained bidirectional DMA throughput with PRBS integrity;
        random frame size per run (2000 to 20000 bytes)
    * - 2
-     - Test suite (13 sub-tests)
+     - Test suite (15 sub-tests)
      - Ioctl coverage, file operations, error paths, multi-channel
        routing, /proc interface, data integrity, index-based zero-copy,
-       tuser flag sweep, frame size sweep, small frames (1-4 byte
-       payload), concurrent opens, backpressure recovery, IRQ mode sweep
+       tuser flag sweep, TX flags word pass-through, frame size sweep,
+       small frames (1-4 byte payload), concurrent opens, bulk-read rate,
+       backpressure recovery, IRQ mode sweep
    * - 3
      - Module parameters
      - Reload with custom cfgTxCount=256/cfgRxCount=256/cfgSize=65536,
