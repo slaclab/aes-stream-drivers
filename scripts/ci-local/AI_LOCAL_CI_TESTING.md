@@ -452,8 +452,9 @@ For dmesg-only signals (build_version, prbs seed, BAR0 init, etc.), you
 | 137 | Outer timeout fired SIGKILL — `--kill-after=30s` tripped after SIGTERM |
 
 `run_ci_parity.sh` aggregates these with offsets (exit 20-25 = provision
-stage, 30 = hang reproduced, 40+ = CPU matrix cell failure, 50+ = GPU
-matrix cell failure). See `scripts/run_ci_parity.sh:31-45` for the full table.
+stage, 30 = hang reproduced, 31 = hang_repro.sh could not run, 40+ = CPU
+matrix cell failure, 50+ = GPU matrix cell failure). See
+`scripts/run_ci_parity.sh:31-45` for the full table.
 
 ## Interpreting common failures
 
