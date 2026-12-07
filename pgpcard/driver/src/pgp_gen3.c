@@ -409,7 +409,7 @@ int32_t PgpCardG3_Command(struct DmaDevice *dev, uint32_t cmd, uint64_t arg) {
          tempLane = arg & 0xFF;
          tempVal  = (arg >> 8) & 0x1;
 
-         if (tempLane > 8) return(0);
+         if (tempLane >= 8) return(-1);
 
          spin_lock(&dev->commandLock);
 
@@ -455,7 +455,7 @@ int32_t PgpCardG3_Command(struct DmaDevice *dev, uint32_t cmd, uint64_t arg) {
          tempLane = arg & 0xF;
          tempVal  = (arg >> 8) & 0xFF;
 
-         if (tempLane > 8) return(0);
+         if (tempLane >= 8) return(-1);
 
          iowrite32(tempVal, &(reg->pgpData[tempLane]));
 
