@@ -2,6 +2,8 @@
 
 # How to compile axi_stream_driver with Yocto
 
+The Yocto kernel modules require Linux 5.0 or newer (minimum raised in the 8.0.0 release); older kernels are not supported.
+
 ```bash
 # Step 1 - Create a new application layer
 # Note: Only perform this step if you do not already have an application layer created 
