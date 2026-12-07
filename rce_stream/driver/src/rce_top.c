@@ -103,6 +103,7 @@ int Rce_Probe(struct platform_device *pdev) {
    int32_t      x;
    const char * tmpName = NULL;
    int32_t      tmpIdx;
+   int32_t      ret = -1;
 
    // Find matching entry
    tmpIdx = -1;
@@ -135,9 +136,6 @@ int Rce_Probe(struct platform_device *pdev) {
    memset(dev, 0, sizeof(struct DmaDevice));
    dev->index = tmpIdx;
 
-   // Increment count
-   gDmaDevCount++;
-
    // Create a device name
    strcpy(dev->devName,tmpName);//NOLINT
 
@@ -152,7 +150,7 @@ int Rce_Probe(struct platform_device *pdev) {
    dev->device = &(pdev->dev);
 
    // Map memory now in order to probe
-   if ( Dma_MapReg(dev) < 0 ) return(-1);
+   if ( Dma_MapReg(dev) < 0 ) goto err_post_irq_map;
 
    // Determine which index to use
    switch (tmpIdx) {
@@ -175,8 +173,7 @@ int Rce_Probe(struct platform_device *pdev) {
          dev->cfgMode    = cfgMode2;
          break;
       default:
-         return(-1);
-         break;
+         goto err_post_mapreg;  // No configuration for this index
    }
 
    // Instance independent
@@ -191,9 +188,8 @@ int Rce_Probe(struct platform_device *pdev) {
    } else {
       iowrite32(0x1, ((uint8_t *)dev->reg)+0x8);
       if ( ioread32(((uint8_t *)dev->reg)+0x8) != 0x1 ) {
-         release_mem_region(dev->baseAddr, dev->baseSize);
          dev_info(dev->device, "Probe: Empty register space. Exiting\n");
-         return(-1);
+         goto err_post_mapreg;
       }
       dev->hwFunc = &(AxisG1_functions);
    }
@@ -206,8 +202,22 @@ int Rce_Probe(struct platform_device *pdev) {
       dev_info(dev->device, "Probe: Set COHERENT DMA =%i\n", dev->cfgMode);
    }
 #endif
-   // Call common dma init function
-   return(Dma_Init(dev));
+   // Call common dma init function. Its early failure paths (chrdev, class,
+   // device, proc) do not unmap the registers, so always unwind through
+   // err_post_mapreg; Dma_UnmapReg is idempotent, so a double call is harmless.
+   if ( Dma_Init(dev) < 0 ) goto err_post_mapreg;
+
+   // Count the device only once it is fully initialized, so that Dma_Init's
+   // cleanup_class_create (gDmaDevCount == 0) can destroy the class on failure
+   gDmaDevCount++;
+   return 0;
+
+err_post_mapreg:
+   Dma_UnmapReg(dev);
+err_post_irq_map:
+   irq_dispose_mapping(dev->irq);
+   memset(dev, 0, sizeof(*dev));
+   return ret;
 }
 
 
@@ -219,6 +229,7 @@ void Rce_Remove(struct platform_device *pdev) {
 #endif
    int32_t      x;
    int32_t      tmpIdx;
+   uint32_t     irq;
 
    struct DmaDevice *dev = NULL;
 
@@ -247,8 +258,14 @@ void Rce_Remove(struct platform_device *pdev) {
    // Decrement count
    gDmaDevCount--;
 
-   // Call common dma init function
+   // Dma_Clean zeroes the device structure, so save the virq first
+   irq = dev->irq;
+
+   // Call common dma clean function
    Dma_Clean(dev);
+
+   // Release the virq mapping created in Rce_Probe (no-op for irq 0)
+   irq_dispose_mapping(irq);
    pr_info("%s: Remove: Driver is unloaded.\n", MOD_NAME);
 #if PLATREMOVE_RETURNS_INT
    return(0);
