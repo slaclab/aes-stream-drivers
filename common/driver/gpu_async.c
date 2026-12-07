@@ -533,9 +533,9 @@ int32_t Gpu_RemNvidia(struct DmaDevice *dev, uint64_t arg) {
  * Gpu_FreeNvidia - Release NVIDIA GPU resources.
  * @data: Pointer to the device-specific data
  *
- * This is called for each buffer by the unpin callback, and frees the page table.
- * Pages are unmapped by explicit calls to Gpu_RemNvidia, or automatically when the
- * device fd is closed/removed.
+ * This is called for each buffer by the NVIDIA unpin callback, and frees the page table.
+ * DMA mappings are released only by an explicit GPU_Rem_Nvidia_Memory ioctl (Gpu_RemNvidia);
+ * the driver does not unmap them when the device fd is closed or the device is removed.
  */
 void Gpu_FreeNvidia(void *data) {
    int r;
