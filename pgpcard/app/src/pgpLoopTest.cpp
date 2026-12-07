@@ -276,7 +276,14 @@ void *runRead(void *t) {
          rxVc   = pgpGetVc(rxDest);
          rxLane = pgpGetLane(rxDest);
 
-         if (ret != 0) {
+         // dmaRead returns -1 when the frame did not fit in maxSize (or read()
+         // failed); that is not a frame, so do not hand it to the PRBS checker
+         if (ret < 0) {
+            printf("Read Error. Lane=%i, VC=%i, Ret=%i, rxErr=%i\n", lane, vc, ret, rxErr);
+            break;
+         }
+
+         if (ret > 0) {
             //  data
             if ((rxData->prbEn) && (!prbs.processData(data, ret))) {
                rxData->prbErr++;
