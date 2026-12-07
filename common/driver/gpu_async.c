@@ -489,6 +489,7 @@ int32_t Gpu_RemNvidia(struct DmaDevice *dev, uint64_t arg) {
 
    struct GpuData *data;
    struct GpuBuffer *buffer;
+   uint32_t wrCount, rdCount;
 
    // Retrieve the GPU specific data from the DMA device
    data = (struct GpuData *)dev->utilData;
@@ -503,11 +504,15 @@ int32_t Gpu_RemNvidia(struct DmaDevice *dev, uint64_t arg) {
       return -EBUSY;
    }
 
+   // Snapshot the counts: Gpu_ClearBufferRegs resets them and the unmap loops below need them
+   wrCount = data->writeBuffers.count;
+   rdCount = data->readBuffers.count;
+
    // Clear out FPGA state, disable DMAs
    Gpu_ClearBufferRegs(dev);
 
    // Unmap write pages
-   for (x = 0; x < data->writeBuffers.count; x++) {
+   for (x = 0; x < wrCount; x++) {
       buffer = &(data->writeBuffers.list[x]);
 
       ret = nvidia_p2p_dma_unmap_pages(dev->pcidev, buffer->pageTable, buffer->dmaMapping);
@@ -517,7 +522,7 @@ int32_t Gpu_RemNvidia(struct DmaDevice *dev, uint64_t arg) {
    }
 
    // Unmap read pages
-   for (x = 0; x < data->readBuffers.count; x++) {
+   for (x = 0; x < rdCount; x++) {
       buffer = &(data->readBuffers.list[x]);
 
       ret = nvidia_p2p_dma_unmap_pages(dev->pcidev, buffer->pageTable, buffer->dmaMapping);
