@@ -174,6 +174,11 @@ void emu_bar0_init_regs(struct emu_bar0 *bar, u32 max_buffers)
    /* enableVer (0x0000): version 4, 128-bit desc, enable bits */
    iowrite32(EMU_REG_ENABLEVER_INIT, base + EMU_AGEN2_OFF + 0x0000);
 
+   /* writeFifoA (0x0048): "nothing pending" marker.  A WriteFree for
+    * buffer index 0 is encoded as 0, so the zeroed region cannot serve
+    * as the empty state (see EMU_FIFO_EMPTY in bar0_regs.h). */
+   iowrite32(EMU_FIFO_EMPTY, base + EMU_AGEN2_OFF + 0x0048);
+
    /* maxSize (0x0028): 128KB max transfer */
    iowrite32(EMU_REG_MAXSIZE_INIT, base + EMU_AGEN2_OFF + 0x0028);
 
