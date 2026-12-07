@@ -758,7 +758,7 @@ ssize_t Dma_Read(struct file *filp, __user char *buffer, size_t count, loff_t *f
    // Copy the read structure back to user space
    if ((copied = copy_to_user(buffer, rd, rCnt * sizeof(struct DmaReadData)))) {
       dev_warn(dev->device, "Read: failed to copy struct to user space ret=%zu, user=%p kern=%p\n",
-               copied, buffer, &rd);
+               copied, buffer, rd);
    }
 
    mutex_unlock(&desc->mutex);
