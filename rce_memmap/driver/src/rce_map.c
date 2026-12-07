@@ -138,6 +138,10 @@ int Map_Init(void) {
 void Map_Exit(void) {
    struct MemMap *tmp;
 
+   // Remove the character device before its dev_t is released;
+   // unregister_chrdev_region() does not take it out of the chrdev map.
+   cdev_del(&(dev.charDev));
+
    // Unregister Device Driver
    if ( gCl != NULL ) {
        device_destroy(gCl, dev.devNum);
