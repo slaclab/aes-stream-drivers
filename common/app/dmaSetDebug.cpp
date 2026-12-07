@@ -22,6 +22,7 @@
 #include <termios.h>
 #include <fcntl.h>
 #include <string.h>
+#include <errno.h>
 #include <argp.h>
 #include <stdlib.h>
 #include <iostream>
@@ -104,9 +105,14 @@ int main(int argc, char **argv) {
       return 1;
    }
 
-   // Set debug level
+   // Set debug level. The ioctl fails (ENOTTY/EBADF) when -p points at a
+   // file that is not a datadev device, so report it and exit non-zero.
    printf("Setting debug level to %i\n", args.level);
-   dmaSetDebug(s, args.level);
+   if (dmaSetDebug(s, args.level) < 0) {
+      printf("Failed to set debug level: %s\n", strerror(errno));
+      close(s);
+      return 1;
+   }
 
    // Close device
    close(s);
