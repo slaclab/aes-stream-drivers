@@ -201,10 +201,16 @@ int Rce_Probe(struct platform_device *pdev) {
    // Coherent
    /* not available on arm64 */
 #if !defined( __aarch64__)
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0)
+   // arm_coherent_dma_ops was removed with the arm32 dma-direct conversion in
+   // Linux 6.0; coherency now comes from the 'dma-coherent' device tree property.
+   dev_info(dev->device, "Probe: Coherent DMA set to %s\n", dev->device->dma_coherent ? "true" : "false");
+#else
    if ( (dev->cfgMode & BUFF_ARM_ACP) || (dev->cfgMode & AXIS2_RING_ACP) ) {
       set_dma_ops(&pdev->dev, &arm_coherent_dma_ops);
       dev_info(dev->device, "Probe: Set COHERENT DMA =%i\n", dev->cfgMode);
    }
+#endif
 #endif
    // Call common dma init function
    return(Dma_Init(dev));
