@@ -13,21 +13,24 @@ Prerequisites
 -------------
 
 - Xilinx ARM cross-compiler (e.g., ``arm-xilinx-linux-gnueabi-``)
-- Xilinx Linux kernel source (``linux-xlnx`` branch matching your BSP version)
+- Xilinx Linux kernel source (``linux-xlnx`` branch matching your BSP version). The RCE
+  modules require Linux 5.0 or newer (minimum raised in the 8.0.0 release); 4.x trees are
+  not supported and ``rce_top.h`` rejects them at compile time.
 - ``make``, ``git``
 
 Build at SLAC (Shortcut)
 ------------------------
 
-At SLAC, the Xilinx kernel and toolchain are pre-installed. Use the top-level
-make target:
+At SLAC, the Xilinx toolchain is pre-installed. Use the top-level make target
+and pass the kernel source trees to build against:
 
 .. code-block:: bash
 
-   make rce
+   make rce RCE_DIRS="/path/to/linux-xlnx-5.x"
 
 This builds the rce_stream and rce_memmap drivers against each kernel listed in
-``RCE_DIRS`` (under ``/sdf/group/faders/tools/xilinx/rce_linux_kernel/``).
+``RCE_DIRS``. The trees under ``/sdf/group/faders/tools/xilinx/rce_linux_kernel/``
+are all 4.x kernels, which the RCE modules no longer support.
 
 Build Outside SLAC
 ------------------
@@ -37,8 +40,12 @@ ARM/Zynq Target
 
 .. code-block:: bash
 
-   make -C rce_stream/driver KDIR=/path/to/xilinx/linux-xlnx-v2016.4
-   make -C rce_memmap/driver KDIR=/path/to/xilinx/linux-xlnx-v2016.4
+   make -C rce_stream/driver KDIR=/path/to/xilinx/linux-xlnx
+   make -C rce_memmap/driver KDIR=/path/to/xilinx/linux-xlnx
+
+``KDIR`` must point at a Linux 5.0 or newer ``linux-xlnx`` tree (for example a
+``xlnx_rebase_v5.15_LTS`` checkout); the driver Makefiles have no default and
+stop with an error when it is not set.
 
 x86 Buildroot Target
 ~~~~~~~~~~~~~~~~~~~~
