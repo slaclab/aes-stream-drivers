@@ -65,7 +65,14 @@ fi
 
 # awk extraction avoids grep -oP (PCRE): GNU grep has it, but musl/BusyBox
 # builds don't, and -P failed silently on some distro minimal images.
-TX_COUNT=$(grep "TxCount:" "$TMPFILE" | tail -1 | awk -F: '{gsub(/[^0-9]/,"",$2); print $2}')
+#
+# Take the largest TxCount sample, not the last line. dmaLoopTest never exits
+# on its own here: timeout kills it while its stdout is block-buffered into
+# $TMPFILE, so the capture stops at a 4 KiB boundary somewhere inside the
+# stats block that was in flight, and the final line can be a bare "TxCount:"
+# label or a count with its trailing digits missing. The counter only grows,
+# so the maximum over all samples is the last complete one.
+TX_COUNT=$(awk -F: '/TxCount:/ { gsub(/[^0-9]/, "", $2); if ($2 != "" && (max == "" || $2 + 0 > max + 0)) max = $2 } END { if (max != "") print max }' "$TMPFILE")
 if [ -z "$TX_COUNT" ]; then
    echo "FAIL: No TxCount found in output"
    dump_log
