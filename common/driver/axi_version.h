@@ -41,14 +41,14 @@ enum AxiVersion_XilDevice {
  * struct AxiVersion_Reg - AXI Version register space
  * @firmwareVersion: Firmware version number
  * @scratchPad: General purpose scratch pad register
- * @upTimeCount: Counter for uptime in clock cycles
+ * @upTimeCount: Seconds since the FPGA left reset (incremented at 1 Hz)
  * @spareA: Reserved space
  * @haltReload: Halt and reload signal control
  * @fpgaReload: FPGA reload signal control
  * @fpgaReloadAddr: FPGA reload address
  * @userReset: User reset control
  * @spareB: Reserved space
- * @fdValue: Front door value for secure access
+ * @fdValue: 64-bit DS2411 silicon serial number (zero when the core is not instantiated)
  * @spareC: Reserved space
  * @userValues: User definable register space
  * @deviceId: Device identification register
