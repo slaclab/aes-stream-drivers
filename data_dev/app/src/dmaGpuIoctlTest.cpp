@@ -4,8 +4,9 @@
  *-----------------------------------------------------------------------------
  * Description:
  *    GPU ioctl coverage test for datadev built with DATA_GPU=1 and loaded
- *    against the Phase 4 emulator + nvidia_p2p_stub stack. Exercises all six
- *    GPU ioctls defined in include/GpuAsync.h.
+ *    against the Phase 4 emulator + nvidia_p2p_stub stack. Exercises seven of
+ *    the nine GPU ioctls defined in include/GpuAsync.h (GPU_Enable_Tx and
+ *    GPU_Enable_Rx are covered by dmaGpuToggleTest).
  *
  *    Expected environment:
  *       - datadev_emulator.ko loaded
