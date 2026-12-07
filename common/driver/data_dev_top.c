@@ -711,6 +711,7 @@ void DataDev_SeqShow(struct seq_file *s, struct DmaDevice *dev) {
  * @init: Pointer to the initialization function for the device.
  * @clear: Pointer to the function to clear device states or buffers.
  * @enable: Pointer to the function to enable the device.
+ * @irqEnable: Pointer to the function that masks or unmasks the device interrupt.
  * @retRxBuffer: Pointer to the function for returning a received buffer.
  * @sendBuffer: Pointer to the function for sending a buffer.
  * @command: Pointer to the function for executing commands on the device.
