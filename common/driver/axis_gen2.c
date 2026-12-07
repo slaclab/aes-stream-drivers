@@ -437,6 +437,16 @@ int AxisG2_Init(struct DmaDevice *dev) {
    // Determine operation mode (64-bit or 128-bit) based on hardware version
    hwData->desc128En = ((readl(&(reg->enableVer)) & 0x10000) != 0);
 
+   // Refuse 64-bit descriptor firmware. AxisG2_Enable leaves wqEnable clear in
+   // that mode and AxisG2_Irq only queues work when wqEnable is set, so the
+   // rings would never be processed after the first interrupt.
+   if (!hwData->desc128En) {
+      dev_err(dev->device, "Init: 64-bit descriptor firmware is not supported by this driver.\n");
+      kfree(hwData);
+      dev->hwData = NULL;
+      return -ENODEV;
+   }
+
    // Determine version
    dev->version = (readl(&(reg->enableVer)) >> 24) & 0xFF;
 
