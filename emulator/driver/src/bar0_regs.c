@@ -183,7 +183,7 @@ void emu_bar0_init_regs(struct emu_bar0 *bar, u32 max_buffers)
    /* channelCount (0x0034): axiWidth=64 in bits 15:8, channels=1 in bits 7:0 */
    iowrite32(EMU_REG_CHANCOUNT_INIT, base + EMU_AGEN2_OFF + 0x0034);
 
-   /* addrWidth (0x0038): 12 => 1 << 12 = 4096 ring entries */
+   /* addrWidth (0x0038): 1 => 1 << 1 = 2 ring entries (see bar0_regs.h) */
    iowrite32(EMU_REG_ADDRWIDTH_INIT, base + EMU_AGEN2_OFF + 0x0038);
 
    /* --- AxiVersion registers (at base + EMU_AVER_OFF) --- */
@@ -193,7 +193,7 @@ void emu_bar0_init_regs(struct emu_bar0 *bar, u32 max_buffers)
 
    /* scratchPad (0x0004): emulator build version — changes each compile.
     * The CI harness prints this at insmod to confirm a stale module is not
-    * being reused across runs.  Derived from __TIME__ (HH:MM:SS). */
+    * being reused across runs.  Epoch seconds from the Makefile (BUILD_VER). */
    iowrite32(EMU_BUILD_VERSION, base + EMU_AVER_OFF + 0x0004);
 
    /* userReset (0x010C): clear */
@@ -203,11 +203,11 @@ void emu_bar0_init_regs(struct emu_bar0 *bar, u32 max_buffers)
     * driver's Gpu_Init gate (data_dev_top.c) takes the GPU path. */
    iowrite32(EMU_REG_DATAGPU_EN_INIT, base + EMU_AVER_OFF + EMU_REG_DATAGPU_EN_OFF);
 
-   /* --- GPU Async Core V4 registers (at base + EMU_GPU_ASYNC_OFF) ---
+   /* --- GPU Async Core V5 registers (at base + EMU_GPU_ASYNC_OFF) ---
     *
     * Only two non-zero values are required so Gpu_Init (in
-    * gpu_async.c) takes the V4 path:
-    *   - Version (+0x0030) must read 4  => dev->gpuEn = 1
+    * gpu_async.c) takes the V5 path:
+    *   - Version (+0x0030) must read 5  => dev->gpuEn = 1
     *   - MaxBuffersV4 (+0x0000, bits 10:0) must be >= 1
     *
     * All other GPU Async registers (write buffer addrs at +0x4000,

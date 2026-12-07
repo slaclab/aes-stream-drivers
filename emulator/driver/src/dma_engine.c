@@ -21,8 +21,8 @@
  *
  *    WriteTx capture: in steady-state the driver sends TX descriptors
  *    one at a time from user-space, giving the 1ms poll ample time
- *    to capture each one.  readFifoA (last written) is the detection
- *    register.
+ *    to capture each one.  readFifoB (size, always non-zero) is the
+ *    detection register, because readFifoA can legitimately be 0.
  *
  *    Ring writeback uses 128-bit (4-word) entries per AxisG2_MapReturn.
  *    ptr[3] is the validity word (chan<<8 | dest); must be non-zero.
