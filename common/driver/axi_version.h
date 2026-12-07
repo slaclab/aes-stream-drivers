@@ -82,9 +82,9 @@ struct AxiVersion_Reg {
 
    uint32_t spareD[63];        // 0x0504 - 0x05FC
 
-   uint32_t gitHash[40];       // 0x0600 - 0x06A0
+   uint32_t gitHash[40];       // 0x0600 - 0x069C
 
-   uint32_t spareE[24];        // 0x06A4 - 0x06FC
+   uint32_t spareE[24];        // 0x06A0 - 0x06FC
 
    uint32_t dnaValue[4];       // 0x0700 - 0x070C
 
