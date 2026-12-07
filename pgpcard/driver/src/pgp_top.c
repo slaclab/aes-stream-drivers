@@ -61,6 +61,13 @@ static struct pci_driver PgpCardDriver = {
 
 // Init Kernel Module
 int32_t PgpCard_Init(void) {
+   /* Validate buffer mode configuration before registering the driver, so an
+    * invalid cfgMode fails insmod instead of leaving a module with no device. */
+   if (cfgMode != BUFF_COHERENT && cfgMode != BUFF_STREAM) {
+      pr_err("%s: Init: Invalid buffer mode = %i.\n", MOD_NAME, cfgMode);
+      return(-EINVAL);
+   }
+
    /* Allocate and clear memory for all devices. */
    memset(gDmaDevices, 0, sizeof(struct DmaDevice)*MAX_DMA_DEVICES);
 
