@@ -171,6 +171,7 @@ struct AxisG2Return {
  * @contCount: Counter for continuous operations.
  * @bgEnable: Flag to enable background operations.
  * @wqEnable: Flag to enable workqueue operations.
+ * @timeoutAvail: Firmware supports the DMA write timeout register (currently unused).
  * @wq: Pointer to the workqueue structure.
  * @dlyWork: Delayed work structure for scheduling tasks.
  * @irqWork: Work structure for IRQ handling.

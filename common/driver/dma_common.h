@@ -64,7 +64,7 @@ typedef uint32_t __poll_t;
  * @bar2Addr: Base physical address of the auxiliary PCI BAR2 window, 0 if not mapped.
  * @bar2Size: Size of the auxiliary PCI BAR2 window.
  * @bar2Base: Base virtual address pointer to the auxiliary PCI BAR2 window, NULL if not mapped.
- * @cfgSize: Size of the device configuration space.
+ * @cfgSize: Size in bytes of each RX/TX DMA buffer (cfgSize module parameter).
  * @cfgTxCount: Transmit buffer count configuration.
  * @cfgRxCount: Receive buffer count configuration.
  * @cfgMode: Operating mode configuration.
@@ -72,6 +72,7 @@ typedef uint32_t __poll_t;
  * @cfgIrqHold: IRQ hold-off configuration.
  * @cfgBgThold: Background threshold configuration (array of 8 values).
  * @cfgIrqDis: IRQ disable flag.
+ * @cfgTimeout: DMA write timeout in clock cycles (firmware version 5 and later).
  * @index: Device index.
  * @major: Major number assigned to the device.
  * @devNum: Device number.
@@ -84,6 +85,9 @@ typedef uint32_t __poll_t;
  * @hwData: Hardware-specific data.
  * @utilData: Utility data for driver use.
  * @debug: Debug flag.
+ * @gpuEn: GPU async support detected and enabled.
+ * @gpuVer: GpuAsyncCore version register value, 0 when absent.
+ * @version: DMA engine (AxiStreamDmaV2) version register value.
  * @irq: IRQ number.
  * @writeHwLock: Spinlock for hardware write operations.
  * @commandLock: Spinlock for command operations.
@@ -184,6 +188,13 @@ struct DmaDevice {
  * @q: Receive queue for the descriptor.
  * @async_queue: Asynchronous notification queue.
  * @dev: Back-pointer to the associated DmaDevice.
+ * @indexScratch: Scratch array for buffer indexes passed through the return-index ioctl.
+ * @readDataScratch: Scratch array of DmaReadData structures for read().
+ * @buffListScratch: Scratch array of buffer pointers for read() and the return-index ioctl.
+ * @readScratchCount: Number of elements in readDataScratch (cfgRxCount + cfgTxCount).
+ * @indexScratchCount: Number of elements in indexScratch.
+ * @buffListScratchCount: Number of elements in buffListScratch.
+ * @mutex: Serializes read() and the return-index ioctl on this descriptor.
  *
  * This structure represents a DMA descriptor, which is used to manage
  * DMA transfers for a specific destination or set of destinations.
@@ -206,7 +217,7 @@ struct DmaDesc {
    struct DmaReadData* readDataScratch;
    struct DmaBuffer** buffListScratch;
 
-   // Number of elements in the read scratch buffer. Corresponds to cfgRxCount
+   // Number of elements in the read scratch buffer. Corresponds to cfgRxCount + cfgTxCount
    uint32_t readScratchCount;
 
    // Number of elements in the index scratch buffer.
