@@ -58,7 +58,7 @@ struct PrgArgs {
 static struct PrgArgs DefArgs = { DEFAULT_AXI_DEVICE };
 
 static char args_doc[] = "";
-static char doc[]      = "Exercise every non-GPU ioctl exposed by the datadev driver and report pass/fail.";
+static char doc[]      = "Exercise every DMA, AXIS and AxiVersion ioctl exposed by the datadev driver, plus the GPU readiness query, and report pass/fail.";
 
 static struct argp_option options[] = {
    { "path", 'p', "PATH", 0, "Path of datadev device to use. Default=" DEFAULT_AXI_DEVICE ".", 0 },
@@ -128,7 +128,8 @@ int main(int argc, char **argv) {
    snprintf(detail, sizeof(detail), "= %zd (expected == 0)", rv);
    report("DMA_Set_Debug", rv == 0, detail);
 
-   // 4. DMA_Set_Mask -- set dest 0 via 32-bit mask convenience wrapper
+   // 4. DMA_Set_Mask -- empty mask on purpose: the ioctl takes a bitmask (dest 0 would be 0x1), but
+   //    check 7 claims dest 0 via DMA_Set_MaskBytes and the driver rejects a second non-empty mask on this fd
    rv = dmaSetMask(fd, 0);
    snprintf(detail, sizeof(detail), "= %zd (expected == 0)", rv);
    report("DMA_Set_Mask", rv == 0, detail);
