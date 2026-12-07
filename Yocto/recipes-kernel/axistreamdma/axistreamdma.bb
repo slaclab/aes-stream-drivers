@@ -20,13 +20,21 @@ INHIBIT_PACKAGE_STRIP = "1"
 
 # Resolve the aes-stream-drivers Git version at recipe parse time so the
 # axi_stream_dma kernel module reports the real upstream tag in
-# /proc/axi_stream_dma_0 — matching the host data_dev driver semantic.
+# /proc/axi_stream_dma_0, matching the host data_dev driver semantic.
 # This must run at parse time (not do_configure) because by the time
 # do_configure runs, sources have been copied to WORKDIR and ${THISDIR}
 # is no longer a path inside a git checkout from the build's perspective.
+# ${THISDIR}/../../.. is the aes-stream-drivers checkout only when the recipe
+# is used in place. After the README's cp -rfL into another layer it is the
+# Yocto project directory, whose git tree (if any) has nothing to do with
+# this driver, so fall back to a fixed string in that case.
 python __anonymous() {
+    import os
     import subprocess
     repo = d.expand("${THISDIR}/../../..")
+    if not os.path.isfile(os.path.join(repo, "include", "DmaDriver.h")):
+        d.setVar("GITV", "yocto")
+        return
     def _git(args):
         try:
             return subprocess.check_output(
