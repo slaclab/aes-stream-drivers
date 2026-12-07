@@ -613,8 +613,8 @@ void DataDev_Remove(struct pci_dev *pcidev) {
  * function for further processing. The function returns the result of
  * the command execution, which could be a success indicator or an error code.
  *
- * Return: the result of the command execution. Returns -EBADRQC (bad request number)
- * if the command is not recognized.
+ * Return: the result of the command execution. Commands not handled here are
+ * delegated to AxisG2_Command, which returns -1 for an unrecognized command.
  */
 int32_t DataDev_Command(struct DmaDevice *dev, uint32_t cmd, uint64_t arg) {
    switch (cmd) {
@@ -654,7 +654,6 @@ int32_t DataDev_Command(struct DmaDevice *dev, uint32_t cmd, uint64_t arg) {
          return AxisG2_Command(dev, cmd, arg);
          break;
    }
-   return -EINVAL;
 }
 
 /**
@@ -711,6 +710,7 @@ void DataDev_SeqShow(struct seq_file *s, struct DmaDevice *dev) {
  * @init: Pointer to the initialization function for the device.
  * @clear: Pointer to the function to clear device states or buffers.
  * @enable: Pointer to the function to enable the device.
+ * @irqEnable: Pointer to the function that masks or unmasks the device interrupt.
  * @retRxBuffer: Pointer to the function for returning a received buffer.
  * @sendBuffer: Pointer to the function for sending a buffer.
  * @command: Pointer to the function for executing commands on the device.

@@ -84,7 +84,7 @@ echo_step "Verifying PCI device aliases"
 if command -v modinfo >/dev/null 2>&1; then
    ALIASES="$(modinfo pgpcard/driver/pgpcard.ko 2>/dev/null | grep '^alias:' || true)"
 else
-   ALIASES="$(strings pgpcard/driver/pgpcard.ko 2>/dev/null | grep '^pci:v00001A4A' || true)"
+   ALIASES="$(strings pgpcard/driver/pgpcard.ko 2>/dev/null | grep '^alias=pci:v00001A4A' || true)"
 fi
 
 for did in 00002000 00002020; do

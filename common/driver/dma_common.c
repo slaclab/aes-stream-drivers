@@ -758,7 +758,7 @@ ssize_t Dma_Read(struct file *filp, __user char *buffer, size_t count, loff_t *f
    // Copy the read structure back to user space
    if ((copied = copy_to_user(buffer, rd, rCnt * sizeof(struct DmaReadData)))) {
       dev_warn(dev->device, "Read: failed to copy struct to user space ret=%zu, user=%p kern=%p\n",
-               copied, buffer, &rd);
+               copied, buffer, rd);
    }
 
    mutex_unlock(&desc->mutex);
@@ -1349,13 +1349,14 @@ int Dma_Mmap(struct file *filp, struct vm_area_struct *vma) {
 }
 
 /**
- * Dma_Fasync - Flush the DMA queue
+ * Dma_Fasync - Register or unregister the file for SIGIO notification
  * @fd: File descriptor for the DMA device
  * @filp: File pointer to the DMA device file
  * @mode: Fasync mode
  *
- * This function is used to flush the DMA queue. It utilizes the fasync_helper
- * function to manage asynchronous notification.
+ * This function adds or removes the file from the descriptor's asynchronous
+ * notification list through fasync_helper, so that SIGIO is raised when a
+ * frame arrives (see dmaAssignHandler in DmaDriver.h). Nothing is flushed.
  *
  * Return: Returns 0 on success, negative error code on failure.
  */

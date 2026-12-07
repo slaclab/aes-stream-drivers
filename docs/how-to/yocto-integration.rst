@@ -7,7 +7,8 @@ to a Yocto build.
 Prerequisites
 -------------
 
-- Working Yocto build environment
+- Working Yocto build environment with a Linux 5.0 or newer kernel (the RCE and Yocto
+  modules do not support older kernels; the minimum was raised in the 8.0.0 release)
 - An existing layer (or follow Step 1 to create one)
 - Cloned aes-stream-drivers repository
 

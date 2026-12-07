@@ -97,12 +97,13 @@ int main(int argc, char **argv) {
          if (!info.promPrgEn) {
             printf("PROM programming not supported by this card\n");
             ::close(fd);
-            return(-1);
+            return(1);
          }
          break;
       default:
+         printf("Unsupported card type 0x%.2x\n", info.type);
          ::close(fd);
-         return(-1);
+         return(1);
          break;
    }
 
@@ -119,7 +120,7 @@ int main(int argc, char **argv) {
 
    // Compare the .mcs file with the PROM
    if (!prom->verifyBootProm()) {
-      cout << "Error in prom->writeBootProm() function" << endl;
+      cout << "Error in prom->verifyBootProm() function" << endl;
       delete prom;
       close(fd);
       return(1);

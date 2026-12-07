@@ -132,11 +132,13 @@ if [ -n "$GUEST_IP" ]; then
    $SSH_CMD 'sudo dmesg | tail -500' > "$OUTPUT_DIR/dmesg-tail.log" 2>&1
 
    # /proc/<pid>/stack + status for every stuck insmod pid.
-   # `pgrep -f` matches the insmod command line produced by
-   # scripts/ci/load-modules-cpu.sh.  Kept on one logical line so no `sudo`
+   # `pgrep -f` takes an ERE and matches the insmod command line produced by
+   # scripts/ci/load-modules-cpu.sh; the anchor on the process name keeps the
+   # sudo/timeout/ssh wrapper processes, whose command lines also contain the
+   # module name, out of the dump.  Kept on one logical line so no `sudo`
    # call leads a source line on the HOST (sudo only executes inside the
    # SSH-quoted string on the guest).
-   $SSH_CMD 'for p in $(pgrep -f "insmod.*\\(datadev\\|pgpcard\\)"); do echo "=== pid $p ==="; { sudo cat /proc/$p/stack 2>/dev/null || echo "(no /proc/$p/stack)"; }; echo "---"; { sudo cat /proc/$p/status 2>/dev/null || echo "(no /proc/$p/status)"; }; echo ""; done' > "$OUTPUT_DIR/proc-stacks.log" 2>&1
+   $SSH_CMD 'for p in $(pgrep -f "^(/usr/sbin/|/sbin/)?insmod .*(datadev|pgpcard)"); do echo "=== pid $p ==="; { sudo cat /proc/$p/stack 2>/dev/null || echo "(no /proc/$p/stack)"; }; echo "---"; { sudo cat /proc/$p/status 2>/dev/null || echo "(no /proc/$p/status)"; }; echo ""; done' > "$OUTPUT_DIR/proc-stacks.log" 2>&1
 
    # Guest-side sysrq-t trigger + dmesg tail capture. Complements the belt
    # above: where the belt dumps into the host serial capture, this dumps

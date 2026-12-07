@@ -38,8 +38,8 @@
 struct AxiVersion {
    uint32_t firmwareVersion;   /**< Firmware version number. */
    uint32_t scratchPad;        /**< General purpose scratch pad register. */
-   uint32_t upTimeCount;       /**< Counter for the uptime in ticks. */
-   uint8_t  fdValue[8];        /**< Factory default values. */
+   uint32_t upTimeCount;       /**< Seconds since the FPGA left reset (firmware increments it at 1 Hz). */
+   uint8_t  fdValue[8];        /**< 64-bit DS2411 silicon serial number (zero when the core is not instantiated). */
    uint32_t userValues[64];    /**< User-defined values for customization. */
    uint32_t deviceId;          /**< Unique identifier for the device. */
    uint8_t  gitHash[160];      /**< Hash of the git commit for software tracking. */

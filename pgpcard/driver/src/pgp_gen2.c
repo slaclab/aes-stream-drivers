@@ -432,7 +432,7 @@ int32_t PgpCardG2_Command(struct DmaDevice *dev, uint32_t cmd, uint64_t arg) {
          tempLane = arg & 0xFF;
          tempVal  = (arg >> 8) & 0x1;
 
-         if (tempLane > 4) return(0);
+         if (tempLane >= 4) return(-1);
 
          spin_lock(&dev->commandLock);
 

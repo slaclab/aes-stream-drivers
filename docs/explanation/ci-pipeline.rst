@@ -147,11 +147,12 @@ without ``cfgMode`` and therefore runs with the driver default,
      - Sustained bidirectional DMA throughput with PRBS integrity;
        random frame size per run (2000 to 20000 bytes)
    * - 2
-     - Test suite (13 sub-tests)
+     - Test suite (15 sub-tests)
      - Ioctl coverage, file operations, error paths, multi-channel
        routing, /proc interface, data integrity, index-based zero-copy,
-       tuser flag sweep, frame size sweep, small frames (1-4 byte
-       payload), concurrent opens, backpressure recovery, IRQ mode sweep
+       tuser flag sweep, TX flags word pass-through, frame size sweep,
+       small frames (1-4 byte payload), concurrent opens, bulk-read rate,
+       backpressure recovery, IRQ mode sweep
    * - 3
      - Module parameters
      - Reload with custom cfgTxCount=256/cfgRxCount=256/cfgSize=65536,
@@ -163,9 +164,10 @@ without ``cfgMode`` and therefore runs with the driver default,
        transfers, zero PRBS errors), then reload with ``cfgMode=1``
        (BUFF_COHERENT) before cleanup
    * - 5
-     - rmmod-under-load
-     - Start ``dmaLoopTest`` in background, ``rmmod datadev`` while DMA
-       is active, verify no kernel oops or hang
+     - rmmod after a killed client
+     - Start ``dmaLoopTest`` in background, kill it after 3 s, then
+       ``rmmod datadev`` and ``rmmod datadev_emulator``; verify neither
+       rmmod hangs and the dmesg delta has no oops
    * - 6
      - Load/unload cycles
      - 3 rapid insmod/rmmod cycles to detect use-after-free races
@@ -450,7 +452,7 @@ The combined Phase 2 + Phase 3 coverage across all distributions:
        single-mode legacy pass
    * - Module lifecycle
      - 4
-     - 3 rapid reload cycles, rmmod-under-load, cfgMode=1/2 transitions
+     - 3 rapid reload cycles, rmmod after a killed client, cfgMode=1/2 transitions
    * - Module parameters
      - 3
      - Custom buffer counts, custom sizes, /proc reflection

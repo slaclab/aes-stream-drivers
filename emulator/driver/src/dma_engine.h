@@ -9,8 +9,9 @@
  *    16). 64-bit descriptor mode is not emulated and not supported by
  *    this project going forward.
  *
- *    WriteFree capture: busy-poll writeFifoA (last-written register) to
- *    catch as many of the ~1024 init-time registrations as possible.
+ *    WriteFree capture: poll writeFifoA (last-written register).  With
+ *    addrWidth=1 the driver issues a single WriteFree at init and one
+ *    more after each RX completion, so every write is captured.
  *    WriteTx capture: poll readFifoB (size, always non-zero) in steady
  *    state to detect individual TX submissions.
  *    Completion rings use 16-byte entries per AxisG2_MapReturn.
@@ -34,7 +35,7 @@
 #include "virt_irq.h"
 #include "virt_msi.h"
 
-/* Maximum RX buffers in free pool (matches driver's default rxBuffers.count) */
+/* Upper bound on RX buffers in the free pool (the driver's default cfgRxCount is 1024) */
 #define EMU_FREE_POOL_MAX   4096
 
 /* Polling interval in microseconds (steady-state) */

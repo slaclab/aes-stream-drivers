@@ -232,6 +232,17 @@ static void gpuEmuFreeBuf(void *va, size_t size) {
  * a diagnostic and calls std::exit(1).
  * -------------------------------------------------------------------------*/
 
+/* Spin-wait hint for the polling loops below: PAUSE on x86, YIELD on
+ * aarch64, nothing elsewhere. __builtin_ia32_pause() is x86-only and broke
+ * the build of every app on other hosts. */
+static inline void cpuRelax(void) {
+#if defined(__x86_64__) || defined(__i386__)
+   __builtin_ia32_pause();
+#elif defined(__aarch64__)
+   asm volatile("yield" ::: "memory");
+#endif
+}
+
 static uint32_t emu_wait_value32_with_deadline(
       volatile uint32_t *addr, uint32_t target,
       std::chrono::seconds budget, const char *tag, uint32_t buf) {
@@ -242,7 +253,7 @@ static uint32_t emu_wait_value32_with_deadline(
    for (;;) {
       uint32_t v = a->load(std::memory_order_acquire);
       if (v >= target) return v;
-      __builtin_ia32_pause();
+      cpuRelax();
       if ((++spins & 0x3FF) == 0) {
          auto now = std::chrono::steady_clock::now();
          if (now - start >= budget) {

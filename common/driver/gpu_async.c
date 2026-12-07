@@ -113,7 +113,8 @@ int32_t Gpu_Init(struct DmaDevice *dev, uint32_t offset) {
  * It supports adding and removing NVIDIA Memory. If the command
  * is not recognized, it logs a warning and returns an error.
  *
- * Return: 0 on success, -1 on error.
+ * Return: command-specific value (the buffer count for GPU_Get_Max_Buffers),
+ * 0 on success, a negative errno or -1 on error.
  */
 int32_t Gpu_Command(struct DmaDevice *dev, uint32_t cmd, uint64_t arg) {
    struct GpuData* data = dev->utilData;
@@ -475,13 +476,12 @@ static void Gpu_ClearBufferRegs(struct DmaDevice* dev) {
  * @dev: pointer to the DMA device structure
  * @arg: argument specifying additional command or data (unused in this function)
  *
- * This function unmaps the write and read buffer memory previously mapped for NVIDIA GPU,
- * using the NVIDIA Peer-to-Peer (P2P) DMA API. It iterates over the write and read buffers,
- * unmaps each using nvidia_p2p_dma_unmap_pages, and releases the pages with nvidia_p2p_put_pages.
- * Finally, it resets the buffers' count and disables a specific hardware functionality
- * by writing to a register.
+ * This function disables the GpuAsyncCore engines and clears the buffer address
+ * registers (Gpu_ClearBufferRegs), then unmaps the write and read buffers with
+ * nvidia_p2p_dma_unmap_pages. The pages stay pinned until the NVIDIA driver invokes
+ * the Gpu_FreeNvidia callback. Only the process that registered the buffers may call it.
  *
- * Return: Always returns 0 indicating success.
+ * Return: 0 on success, -EBUSY if the caller does not own the GpuAsyncCore state.
  */
 int32_t Gpu_RemNvidia(struct DmaDevice *dev, uint64_t arg) {
    uint32_t x;
@@ -533,9 +533,9 @@ int32_t Gpu_RemNvidia(struct DmaDevice *dev, uint64_t arg) {
  * Gpu_FreeNvidia - Release NVIDIA GPU resources.
  * @data: Pointer to the device-specific data
  *
- * This is called for each buffer by the unpin callback, and frees the page table.
- * Pages are unmapped by explicit calls to Gpu_RemNvidia, or automatically when the
- * device fd is closed/removed.
+ * This is called for each buffer by the NVIDIA unpin callback, and frees the page table.
+ * DMA mappings are released only by an explicit GPU_Rem_Nvidia_Memory ioctl (Gpu_RemNvidia);
+ * the driver does not unmap them when the device fd is closed or the device is removed.
  */
 void Gpu_FreeNvidia(void *data) {
    int r;
@@ -718,7 +718,7 @@ void Gpu_Show(struct seq_file *s, struct DmaDevice *dev) {
       seq_printf(s, "AXI Write Timeout Count : %u\n", readGpuAsyncReg(data->base, &GpuAsyncReg_AxiWriteTimeoutCnt));
    if (data->version >= 3) {  // Added in V3
       seq_printf(s, "      Min Write Buffers : %u\n", readGpuAsyncReg(data->base, &GpuAsyncReg_MinWriteBuffer));
-      seq_printf(s, "       Min Read Buffers : %u\n", readGpuAsyncReg(data->base, &GpuAsyncReg_MinReadBuffer));
+      seq_printf(s, "       Max Read Buffers : %u\n", readGpuAsyncReg(data->base, &GpuAsyncReg_MaxReadBuffer));
    }
    seq_printf(s, "   AXI Read Error Count : %u\n", readGpuAsyncReg(data->base, &GpuAsyncReg_AxiReadErrorCnt));
    seq_printf(s, "         Owning Process : %llu\n", (u64)atomic64_read(&data->tgid));

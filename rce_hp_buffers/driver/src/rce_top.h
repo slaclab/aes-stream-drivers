@@ -22,6 +22,13 @@
 #include <linux/platform_device.h>
 #include <linux/version.h>
 
+// The RCE modules require Linux 5.0 or newer (minimum raised in the 8.0.0
+// release). Older kernels lack of_node_name_eq() and the 5.x DMA API, and
+// compatibility shims for them are not accepted.
+#if LINUX_VERSION_CODE < KERNEL_VERSION(5, 0, 0)
+#error "rce_hp_buffers requires Linux 5.0 or newer (minimum raised in the 8.0.0 release)"
+#endif
+
 #define MAX_DMA_DEVICES 1
 
 #if LINUX_VERSION_CODE < KERNEL_VERSION(6, 11, 0)

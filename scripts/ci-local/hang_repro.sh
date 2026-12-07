@@ -58,7 +58,7 @@ source "$SCRIPT_DIR/lib/common.sh"
 CACHE_DIR="$AES_CI_CACHE_DIR_RESOLVED"
 DOM="${AES_CI_DOMAIN:-aes-ci}"
 OUTER_TIMEOUT="${AES_CI_OUTER_TIMEOUT:-180}"
-REPO_IN_GUEST="${AES_CI_REPO_IN_GUEST:-/home/ubuntu/aes-stream-drivers}"
+REPO_IN_GUEST="${AES_CI_REPO_IN_GUEST:-${AES_CI_GUEST_MOUNT:-/mnt/aes-stream-drivers}}"
 SSH_KEY="$CACHE_DIR/id_ed25519"
 
 DIAG=".diag/$(date +%Y%m%d-%H%M%S)"
@@ -89,9 +89,10 @@ echo_info "Repo path in guest: $REPO_IN_GUEST"
 echo_info "Outer timeout: ${OUTER_TIMEOUT}s"
 
 # ----------------------------------------------------------------------------
-# Repo-path sanity — requires the contributor to rsync the checkout
-# into the guest manually (or use virtiofs). Fail fast with the exact
-# rsync command needed if the tree is not present.
+# Repo-path sanity: the default is the virtiofs share that provision_vm.sh
+# exports into the guest (same default as run_cell.sh). Fail fast with the
+# exact rsync command needed if AES_CI_REPO_IN_GUEST points elsewhere and
+# the tree is not present.
 # ----------------------------------------------------------------------------
 if ! $SSH_CMD "test -d $REPO_IN_GUEST" 2>/dev/null; then
    echo_fail "Repository not found in guest at $REPO_IN_GUEST"
@@ -108,15 +109,19 @@ fi
 #   mid:   docker's own signal-propagation to the container
 #   inner: per-insmod 120s timeout in the in-container loader
 # SELinux label=disable is enforced on the docker command line below.
+# The virtiofs share may be read-only to container root (NFS root_squash on
+# the host propagates through virtiofs), so it is mounted at /src and copied
+# to a container-local /work before building, as run_cell.sh does.
 # ----------------------------------------------------------------------------
 echo_step "Starting CPU insmod chain in ubuntu container (outer ${OUTER_TIMEOUT}s)"
 
 set +e
 timeout --kill-after=5s "${OUTER_TIMEOUT}s" \
    $SSH_CMD "docker run --rm --privileged --security-opt label=disable \
-      -v $REPO_IN_GUEST:/work \
+      -v $REPO_IN_GUEST:/src:ro \
       -w /work \
-      ubuntu:24.04 bash -c 'bash scripts/ci/install-deps.sh && \
+      ubuntu:24.04 bash -c 'cp -a /src/. /work/ && \
+                            bash scripts/ci/install-deps.sh && \
                             bash scripts/ci/build-cpu.sh && \
                             bash scripts/ci/load-modules-cpu.sh'" \
    > "$DIAG/repro.log" 2>&1

@@ -1,15 +1,18 @@
 Kernel Compatibility
 ====================
 
-The aes-stream-drivers codebase targets Linux kernels from 3.10 through the current 6.x series.
-This range spans major kernel API changes: the /proc interface was restructured, DMA mapping APIs
-evolved, and several subsystem function signatures changed across that period. Rather than
-requiring a specific kernel version, the driver uses ``LINUX_VERSION_CODE`` compile-time guards
-to select the correct API call for each kernel generation.
+The PCIe drivers (``datadev``, ``pgpcard``) target Linux kernels from 3.10 through the current
+6.x series; the RCE and Yocto modules require 5.0 or newer (see below). The 3.10 to 6.x range
+spans major kernel API changes: the /proc interface was restructured, DMA mapping APIs evolved,
+and several subsystem function signatures changed across that period. Rather than requiring a
+specific kernel version, the driver uses ``LINUX_VERSION_CODE`` compile-time guards to select
+the correct API call for each kernel generation.
 
-The ARM platform drivers (``rce_stream``, ``rce_hp_buffers`` and the Yocto ``axistreamdma``
-recipe) require kernel 5.0 or later. They match device tree nodes with ``of_node_name_eq()``,
-which was added in 4.19.
+The ARM platform drivers (``rce_stream``, ``rce_hp_buffers``, ``rce_memmap`` and the Yocto
+``axistreamdma`` and ``aximemorymap`` recipes) require kernel 5.0 or later. This floor was set
+deliberately for the 8.0.0 release so that ``of_node_name_eq()`` and the 5.x DMA API can be
+used without compatibility shims; patches that add support for older kernels to these modules
+are not accepted, and ``rce_top.h`` rejects such kernels at compile time.
 
 How the Guards Work
 -------------------
@@ -108,8 +111,11 @@ variants."
 Minimum and Maximum Tested Kernels
 ----------------------------------
 
-The minimum supported kernel is **3.10**, the version that introduced the ``PDE_DATA()``
-macro used in the /proc interface code. Kernels older than 3.10 are not supported. CI builds
+The minimum supported kernel is **3.10** for the PCIe drivers (``datadev``, ``pgpcard``), the
+version that introduced the ``PDE_DATA()`` macro used in the /proc interface code, and **5.0**
+for the RCE and Yocto modules (``rce_stream``, ``rce_hp_buffers``, ``rce_memmap``,
+``axistreamdma``, ``aximemorymap``), as decided for the 8.0.0 release. Kernels older than these
+floors are not supported. CI builds
 and loads the driver against the GitHub Actions runner's kernel (the 6.17 Azure series at the
 time of writing; see :doc:`ci-pipeline`). Newer kernels may require additional guards if
 further API changes occur.
