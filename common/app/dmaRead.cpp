@@ -200,7 +200,12 @@ int main(int argc, char **argv) {
 
       // DMA Read
       if (args.idxEn) {
-         ret = dmaReadBulkIndex(s, dmaCount, rets, indexes, flags, errors, dests);
+         // Request no more frames than -c still wants (at least one), otherwise a
+         // whole batch of up to dmaCount frames is consumed before count is checked
+         uint32_t want = dmaCount;
+         if (args.count != -1 && args.count - count < (int64_t)want)
+            want = (args.count - count > 0) ? (uint32_t)(args.count - count) : 1;
+         ret = dmaReadBulkIndex(s, want, rets, indexes, flags, errors, dests);
       } else {
          ret = dmaRead(s, rxData, maxSize, &rxFlags, NULL, &rxDest);
          rets[0] = int32_t(ret);
