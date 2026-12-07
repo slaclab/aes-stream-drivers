@@ -235,10 +235,11 @@ int main(int argc, char **argv) {
    }
 
    /* 3) GPU_Get_Max_Buffers -> 4 */
-   uint32_t maxb = gpuGetMaxBuffers(fd);
+   ssize_t  maxbRaw = gpuGetMaxBuffers(fd);
+   uint32_t maxb = (maxbRaw < 0 || maxbRaw > GPU_RDMA_MAX_BUFFERS) ? 0 : static_cast<uint32_t>(maxbRaw);
    {
       char buf[64];
-      snprintf(buf, sizeof(buf), "(got %u, expected 4)", maxb);
+      snprintf(buf, sizeof(buf), "(got %zd, expected 4)", maxbRaw);
       report("GPU_Get_Max_Buffers", maxb == 4, buf);
    }
 
