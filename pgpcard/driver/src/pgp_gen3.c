@@ -434,10 +434,12 @@ int32_t PgpCardG3_Command(struct DmaDevice *dev, uint32_t cmd, uint64_t arg) {
 
       // Reset counters
       case PGP_Count_Reset:
+         // countRst is bit 0 of cardRstStat (firmware 0x04); bit 0 of
+         // pgpCardStat[0] (firmware 0x20) is the lane 0 loopback enable
          spin_lock(&dev->commandLock);
-         tmp = ioread32(&(reg->pgpCardStat[0]));  // Store old reg val
-         iowrite32(tmp|0x1, &(reg->pgpCardStat[0]));  // Set reset bit
-         iowrite32(tmp, &(reg->pgpCardStat[0]));  // Set old reg val
+         tmp = ioread32(&(reg->cardRstStat));  // Store old reg val
+         iowrite32(tmp|0x1, &(reg->cardRstStat));  // Set count reset bit
+         iowrite32(tmp, &(reg->cardRstStat));  // Set old reg val
          spin_unlock(&dev->commandLock);
          if (dev->debug > 0) dev_info(dev->device, "Count reset\n");
          return(0);
