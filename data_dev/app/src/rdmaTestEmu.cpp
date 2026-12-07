@@ -697,12 +697,8 @@ int main(int argc, char **argv) {
    }
 
    /* Minimum-version gate (V4 register layout or newer; the emulator now
-    * reports V5). gpuGetGpuAsyncVersion's return type is uint32_t for ABI
-    * reasons (see include/GpuAsync.h), so a -1 ioctl error becomes
-    * 0xFFFFFFFFu. A naive `(uint32_t)ver < 4` check would be vacuously false
-    * and let the test proceed against a driver that never reported a
-    * version. Cast to int32_t and reject negatives explicitly before the
-    * version comparison. */
+    * reports V5). gpuGetGpuAsyncVersion returns ssize_t and -1 on ioctl
+    * failure, so reject negatives before the unsigned version compare. */
    int32_t ver = static_cast<int32_t>(gpuGetGpuAsyncVersion(fd));
    if (ver < 0) {
       fprintf(stderr,
