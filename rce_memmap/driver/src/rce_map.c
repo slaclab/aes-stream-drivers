@@ -82,7 +82,12 @@ int Map_Init(void) {
    // Create class struct if it does not already exist
    if (gCl == NULL) {
       printk(KERN_INFO MOD_NAME " Init: Creating device class\n");
+      // class_create() lost its owner argument in Linux 6.4
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 4, 0)
+      if ((gCl = class_create(dev.devName)) == NULL) {
+#else
       if ((gCl = class_create(THIS_MODULE, dev.devName)) == NULL) {
+#endif
          printk(KERN_ERR MOD_NAME " Init: Failed to create device class\n");
          return(-1);
       }
