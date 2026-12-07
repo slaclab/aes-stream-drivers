@@ -36,7 +36,7 @@ struct reg_block {
 #define USER_OFF_V0        0x00800000
 #define USER_SIZE_V0       0x00800000
 #define GPU_ASYNC_OFF_V0   0x00028000
-#define GPU_ASYNC_SIZE_V0  0x00010000
+#define GPU_ASYNC_SIZE_V0  0x00008000
 /* AxiSysMon is present in "V0", but only after ~2022 or so (I dont know the exact axi-pcie-core version).
  * Thus, we'll pretend it's *not* present in V0 since it is not always there, depending on age. */
 #define ASYSMON_OFF_V0  INVALID_REG_OFFSET
@@ -44,6 +44,8 @@ struct reg_block {
 
 #define ASYSMON_OFF_V1  0x00024000
 #define ASYSMON_SIZE_V1 0x00004000
+/* AxiVersion shrank from 16 to 14 address bits when AxiSysMon was added at 0x24000 (axi-pcie-core 03a9317501, 2024-11). */
+#define AVER_SIZE_V1    0x00004000
 
 static const struct reg_block register_map[MAX_SUPPORTED_REG_VERSION+1] = {
    [0] = {  /* Version 0 */
@@ -61,7 +63,7 @@ static const struct reg_block register_map[MAX_SUPPORTED_REG_VERSION+1] = {
       .regs = {
          [REG_AXIS_GEN2]      = {.offset = AGEN2_OFF_V0,       .size = AGEN2_SIZE_V0   },
          [REG_PHY]            = {.offset = PHY_OFF_V0,         .size = PHY_SIZE_V0     },
-         [REG_AXI_VERSION]    = {.offset = AVER_OFF_V0,        .size = AVER_SIZE_V0    },
+         [REG_AXI_VERSION]    = {.offset = AVER_OFF_V0,        .size = AVER_SIZE_V1    },
          [REG_AXI_SYSMON]     = {.offset = ASYSMON_OFF_V1,     .size = ASYSMON_SIZE_V1 },
          [REG_PROM]           = {.offset = PROM_OFF_V0,        .size = PROM_SIZE_V0    },
          [REG_USER]           = {.offset = USER_OFF_V0,        .size = USER_SIZE_V0    },
