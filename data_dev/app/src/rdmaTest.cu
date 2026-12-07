@@ -520,7 +520,7 @@ static void runSimpleLoop(TestSession& s) {
         curBuff = (curBuff + 1) % s.bufCnt;
 
         if (totalEvents % 65536 == 0) {
-            printf("%-4lu events, %-4lu invalid events, %.2f GiB transferred\n",
+            printf("%-4lu events, %-4lu invalid events, %.2f GB transferred\n",
                    (unsigned long)totalEvents,
                    (unsigned long)invalidEvents,
                    double(totalRecv) / 1.0E+9);
