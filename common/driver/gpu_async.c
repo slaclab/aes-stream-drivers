@@ -183,6 +183,7 @@ int32_t Gpu_AddNvidia(struct DmaDevice *dev, uint64_t arg) {
    size_t  mapSize;
    uint32_t offset = 0;
    size_t  minSize = 0;
+   uint32_t hdrBytes = 0;
 
    struct GpuData   * data;
    struct GpuBuffer * buffer;
@@ -295,9 +296,13 @@ int32_t Gpu_AddNvidia(struct DmaDevice *dev, uint64_t arg) {
 
          // Update buffer count and write DMA addresses to device
          if (buffer->write) {
+            // The firmware writes the DMA header at the buffer base and the payload DATA_BYTES_C bytes
+            // after it, so the size programmed below is the payload room, not the whole pinned size
+            hdrBytes = readGpuAsyncReg(data->base, &GpuAsyncReg_DmaDataBytes);
+
             // Bit of a hack to catch V4+ API misuses. Since v4 has only one maxSize register, it needs to match for all buffers
             minSize = readGpuAsyncReg(data->base, &GpuAsyncReg_RemoteWriteMaxSizeV4);
-            if (minSize > 1 && minSize != mapSize) {
+            if (minSize > 1 && minSize != (mapSize - hdrBytes)) {
                dev_warn(dev->device, "Gpu_AddNvidia: mapSize=%zu does not match last configured mapSize of %zu. Write buffers must all be identically sized\n",
                   mapSize, minSize);
                // Undo the DMA mapping and the pin before rejecting the buffer
@@ -320,9 +325,9 @@ int32_t Gpu_AddNvidia(struct DmaDevice *dev, uint64_t arg) {
             writel((dma_address >> 32) & 0xFFFFFFFF, data->base + offset + 0x4);
 
             if (data->version < 4) {
-               writel(mapSize, data->base + GPU_ASYNC_REG_WRITE_BASE_V1 + data->writeBuffers.count * 16ULL + 0x8);
+               writel(mapSize - hdrBytes, data->base + GPU_ASYNC_REG_WRITE_BASE_V1 + data->writeBuffers.count * 16ULL + 0x8);
             } else {
-               writeGpuAsyncReg(data->base, &GpuAsyncReg_RemoteWriteMaxSizeV4, mapSize);
+               writeGpuAsyncReg(data->base, &GpuAsyncReg_RemoteWriteMaxSizeV4, mapSize - hdrBytes);
             }
             data->writeBuffers.count++;
          } else {
