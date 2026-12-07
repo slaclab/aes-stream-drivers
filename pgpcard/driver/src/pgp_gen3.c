@@ -696,10 +696,10 @@ void PgpCardG3_GetStatus(struct DmaDevice *dev, struct PgpStatus *status, uint8_
 
    tempVal = ioread32(&(reg->pgpCardStat[0]));
 
-   if (lane < 2) {
-      status->txReady  = ((tempVal >> (lane+30)) & 0x1);
-      status->rxReady  = ((tempVal >> (lane+28)) & 0x1);
-   }
+   // One QPLL per GTP quad: pllTxReady/pllRxReady bit 0 (bits 30/28) covers
+   // lanes 0-3 on the west quad, bit 1 (bits 31/29) lanes 4-7 on the east quad
+   status->txReady  = ((tempVal >> ((lane >> 2)+30)) & 0x1);
+   status->rxReady  = ((tempVal >> ((lane >> 2)+28)) & 0x1);
    status->loopBack = ((tempVal >> (lane+0))  & 0x1);
 
    tempVal = ioread32(&(reg->pgpCardStat[1]));
