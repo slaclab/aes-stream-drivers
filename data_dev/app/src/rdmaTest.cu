@@ -148,8 +148,8 @@ static bool allocGpuMem(int fd, int write, size_t totalSize, CudaVMMAlloc& outBu
  *  3. Verify firmware exposes the GpuAsync interface and is V4 or newer.
  *  4. Map the FPGA register block (host-mapped + GPU-mapped) and instantiate
  *     a GpuAsyncCoreRegs view over it.
- *  5. Disable engines, capture dmaHeaderSize, and set the V4
- *     RemoteWriteMaxSize register.
+ *  5. Disable engines and capture dmaHeaderSize. RemoteWriteMaxSize is
+ *     programmed by the driver (Gpu_AddNvidia) as each buffer is registered.
  *  6. cuMalloc per-buffer rx (and tx, when looping back), each sized
  *     bufSize + dmaHeaderSize for descriptor headroom.
  *  7. Register the buffers with the driver via gpuAddNvidiaMemory.
