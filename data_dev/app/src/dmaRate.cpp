@@ -97,6 +97,8 @@ int main(int argc, char **argv) {
    struct timeval eTime;
    struct timeval dTime;
    struct timeval pTime[7];
+   struct timeval rdTime;
+   struct timeval retTime;
 
    struct PrgArgs args;
 
@@ -177,10 +179,13 @@ int main(int argc, char **argv) {
       rate = double(frames) / duration;
       bw = bw / duration;
 
-      // Output results
+      // Output results. Subtract full timevals so the per-call durations stay
+      // correct when a read or return call straddles a second boundary
+      timersub(&pTime[1], &pTime[0], &rdTime);
+      timersub(&pTime[3], &pTime[2], &retTime);
       printf("%8li      %1.3e   %8i   %1.2e   %1.2e   %1.2e    %8li    %8li     \n",
              max, last, args.count, duration, rate, bw,
-             (pTime[1].tv_usec - pTime[0].tv_usec), (pTime[3].tv_usec - pTime[2].tv_usec));
+             rdTime.tv_sec * 1000000L + rdTime.tv_usec, retTime.tv_sec * 1000000L + retTime.tv_usec);
    }
 
    return 0;
