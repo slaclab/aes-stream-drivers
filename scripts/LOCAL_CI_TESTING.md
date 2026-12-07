@@ -107,6 +107,7 @@ See `scripts/ci-local/README.md` for:
 | 10 | Host dependency install failed |
 | 20-25 | VM provisioning failed |
 | 30 | Hang reproduced (diagnostics captured) |
+| 31 | hang_repro.sh could not run (infrastructure error, no hang attempted) |
 | 40+ | CPU matrix failure |
 | 50+ | GPU matrix failure |
 | 60+ | pgpcard matrix failure |

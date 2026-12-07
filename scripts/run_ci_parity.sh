@@ -50,6 +50,7 @@
 #   20-25 = exit code from provision_vm.sh offset by 20 (so caller can tell
 #            provisioning failures apart from other stages)
 #   30  = hang_repro.sh reproduced a hang (diagnostics captured)
+#   31  = hang_repro.sh could not run (infrastructure error, no hang attempted)
 #   40+ = exit code from run_matrix.sh --phase cpu offset by 40 (cell failure
 #         aggregate; typically 41 for one or more cells failed)
 #   50+ = exit code from run_matrix.sh --phase gpu offset by 50
@@ -207,10 +208,16 @@ else
       exit 0
    fi
 
-   if ! bash "$CI_LOCAL_DIR/hang_repro.sh"; then
-      echo_fail "Hang reproduced — diagnostics captured."
+   RC=0
+   bash "$CI_LOCAL_DIR/hang_repro.sh" || RC=$?
+   if [ $RC -eq 1 ] || [ $RC -eq 2 ]; then
+      echo_fail "Hang reproduced (hang_repro.sh exit $RC)."
       echo_fail "  See .diag/ for sysrq-t, dmesg, /proc/<pid>/stack."
       exit 30
+   elif [ $RC -ne 0 ]; then
+      echo_fail "hang_repro.sh could not run (exit $RC); no hang reproduction was attempted."
+      echo_fail "  See its output above for the infrastructure error (SSH, VM, repo path)."
+      exit 31
    fi
 
    echo_header "Stages 1-4 passed"
