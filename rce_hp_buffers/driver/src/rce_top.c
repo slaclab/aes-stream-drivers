@@ -113,9 +113,6 @@ int Rce_Probe(struct platform_device *pdev) {
    memset(dev, 0, sizeof(struct DmaDevice));
    dev->index = tmpIdx;
 
-   // Increment count
-   gDmaDevCount++;
-
    // Create a device name
    strcpy(dev->devName,tmpName);//NOLINT
 
@@ -138,8 +135,13 @@ int Rce_Probe(struct platform_device *pdev) {
    // Set hardware functions
    dev->hwFunc = &(RceHp_functions);
 
-   // Call common dma init function
-   return Dma_Init(dev);
+   // Call common dma init function. Count the device only on success so that
+   // Dma_Init's cleanup_class_create (gDmaDevCount == 0) can destroy the class;
+   // otherwise a failed init leaves the class registered and the next insmod
+   // fails with -EEXIST.
+   if ( Dma_Init(dev) < 0 ) return -1;
+   gDmaDevCount++;
+   return 0;
 }
 
 
