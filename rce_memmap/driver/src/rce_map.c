@@ -29,6 +29,10 @@
 #include <linux/slab.h>
 #include <linux/version.h>
 
+#ifndef RHEL_RELEASE_VERSION
+#define RHEL_RELEASE_VERSION(...) 0
+#endif
+
 // Module Name
 #define MOD_NAME "rce_memmap"
 
@@ -83,7 +87,13 @@ int Map_Init(void) {
    // class_create() returns an ERR_PTR on failure, never NULL.
    if (gCl == NULL) {
       printk(KERN_INFO MOD_NAME " Init: Creating device class\n");
+      // class_create() lost its owner argument in Linux 6.4
+      // RHEL9.4+ backported this breaking change from kernel 6.4.0
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 4, 0) || (defined(RHEL_RELEASE_CODE) && RHEL_RELEASE_CODE >= RHEL_RELEASE_VERSION(9, 4))
+      gCl = class_create(dev.devName);
+#else
       gCl = class_create(THIS_MODULE, dev.devName);
+#endif
       if (IS_ERR(gCl)) {
          printk(KERN_ERR MOD_NAME " Init: Failed to create device class\n");
          gCl = NULL;
