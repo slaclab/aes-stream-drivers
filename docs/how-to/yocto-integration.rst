@@ -7,7 +7,8 @@ to a Yocto build.
 Prerequisites
 -------------
 
-- Working Yocto build environment
+- Working Yocto build environment with a Linux 5.0 or newer kernel (the RCE and Yocto
+  modules do not support older kernels; the minimum was raised in the 8.0.0 release)
 - An existing layer (or follow Step 1 to create one)
 - Cloned aes-stream-drivers repository
 
@@ -42,13 +43,13 @@ Step 3: Enable the Module in Your Build
 
 .. code-block:: bash
 
-   echo 'MACHINE_ESSENTIAL_EXTRA_RRECOMMENDS += "axistreamdma"' >> $proj_dir/conf/layer.conf
+   echo 'MACHINE_ESSENTIAL_EXTRA_RRECOMMENDS += "axistreamdma"' >> $proj_dir/conf/local.conf
 
 Optionally, load the module automatically at boot:
 
 .. code-block:: bash
 
-   echo 'KERNEL_MODULE_AUTOLOAD += "axi_stream_dma"' >> $proj_dir/conf/layer.conf
+   echo 'KERNEL_MODULE_AUTOLOAD += "axi_stream_dma"' >> $proj_dir/conf/local.conf
 
 Step 4: Set Buffer Parameters
 -----------------------------

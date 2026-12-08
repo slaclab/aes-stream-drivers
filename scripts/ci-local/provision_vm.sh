@@ -116,7 +116,7 @@ while [ $# -gt 0 ]; do
          DO_CLEAN_EXIT=1
          ;;
       -h|--help)
-         sed -n '2,/^# ---/p' "$0" | sed 's/^# \?//'
+         sed -n '17,/^# ---/p' "$0" | sed 's/^# \?//'
          exit 0
          ;;
       *)

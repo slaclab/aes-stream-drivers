@@ -89,6 +89,12 @@ typedef struct {
 
 /**
  * Sensor classes.
+ *
+ * Only one voltage channel (VccInt) is registered on purpose. Exposing VccAux and
+ * VccBRAM as well, each with lowest/highest attributes, made the `sensors` output
+ * too noisy for rails that sit at fixed values. The sensor table below still
+ * describes all three rails; to expose another one, add one more AXI_HWMON_IN_FLAGS
+ * entry to the in channel here (HWMON_CHANNEL_INFO takes one config word per channel).
  */
 static const struct hwmon_channel_info* hwmon_ultrascale_channels[] = {
    HWMON_CHANNEL_INFO(temp, AXI_HWMON_TEMP_FLAGS),

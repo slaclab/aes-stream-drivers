@@ -70,7 +70,7 @@ static struct argp_option options[] = {
    { "fuser",   'f', "FUSER",  0, "Value for first user field in hex. Default=0x2", 0},
    { "luser",   'l', "LUSER",  0, "Value for last user field in hex. Default=0x0", 0},
    { "time",    't', "TIME",   0, "Pause time between writes in uSec. Default=0", 0},
-   { "txdis",   'r', "TIME",   0, "Disable transmit threads. Default=0", 0},
+   { "txdis",   'r', "FLAG",   0, "Disable transmit threads when non-zero. Default=0", 0},
    {0}
 };
 

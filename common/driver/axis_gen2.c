@@ -193,7 +193,7 @@ inline void AxisG2_WriteTx(struct DmaBuffer *buff, __iomem struct AxisG2Reg *reg
 
       // Buffer index and handle for 128-bit descriptor
       rdData[2] = buff->index & 0x0FFFFFFF;
-      rdData[2] |= (buff->buffHandle << 24) & 0xF0000000;  // Addr bits[31:28]
+      rdData[2] |= (buff->buffHandle << 24) & 0xF0000000;  // Addr bits[7:4] into word bits[31:28]
       rdData[3]  = (buff->buffHandle >>  8) & 0xFFFFFFFF;  // Addr bits[39:8]
 
       // Write to FIFO registers for 128-bit descriptor

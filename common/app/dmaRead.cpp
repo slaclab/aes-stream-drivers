@@ -19,6 +19,7 @@
 #include <unistd.h>
 #include <stdio.h>
 #include <string.h>
+#include <errno.h>
 #include <fcntl.h>
 #include <stdlib.h>
 #include <argp.h>
@@ -106,6 +107,7 @@ int main(int argc, char **argv) {
    uint32_t      maxSize;
    uint32_t      rxDest = 0;
    uint32_t      rxFlags = 0;
+   uint32_t      rxError = 0;
    PrbsData      prbs(32, 4, 1, 2, 6, 31);
    bool          prbRes;
    void **       dmaBuffers = NULL;
@@ -198,18 +200,27 @@ int main(int argc, char **argv) {
          }
       }
 
-      // DMA Read
+      // DMA Read. Clear errno first: when the driver rejects a frame (e.g. user
+      // buffer too small) the read() syscall itself succeeds and returns -1 with
+      // the cause in the DMA error word, so a stale errno must not be reported.
+      errno = 0;
       if (args.idxEn) {
-         ret = dmaReadBulkIndex(s, dmaCount, rets, indexes, flags, errors, dests);
+         // Request no more frames than -c still wants (at least one), otherwise a
+         // whole batch of up to dmaCount frames is consumed before count is checked
+         uint32_t want = dmaCount;
+         if (args.count != -1 && args.count - count < (int64_t)want)
+            want = (args.count - count > 0) ? (uint32_t)(args.count - count) : 1;
+         ret = dmaReadBulkIndex(s, want, rets, indexes, flags, errors, dests);
       } else {
-         ret = dmaRead(s, rxData, maxSize, &rxFlags, NULL, &rxDest);
+         ret = dmaRead(s, rxData, maxSize, &rxFlags, &rxError, &rxDest);
          rets[0] = int32_t(ret);
       }
 
       for (uint32_t i = 0; i < dmaCount; ++i) {
          if (rets[i] <= 0) {
             if (rets[i] < 0)
-               printf("Read failed: %s (%d)\n", strerror(-rets[i]), rets[i]);
+               printf("Read failed: %s (errno=%d, dma error=0x%x)\n",
+                      strerror(errno), errno, args.idxEn ? errors[i] : rxError);
             break;
          }
 

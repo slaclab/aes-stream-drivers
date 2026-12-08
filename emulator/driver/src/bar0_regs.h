@@ -147,6 +147,18 @@
  */
 #define EMU_REG_ADDRWIDTH_INIT    0x00000001
 
+/*
+ * writeFifoA (offset 0x0048) "nothing pending" marker:
+ *   AxisG2_WriteFree writes (index & 0x0FFFFFFF) | (handle bits 7:4 << 28)
+ *   to writeFifoA last.  DMA handles are page aligned, so the value is the
+ *   bare buffer index and 0 is a legitimate push (RX index 0 when the
+ *   driver is loaded with cfgTxCount=0).  Firmware detects the push with
+ *   the write strobe, which the emulator cannot see, so it uses a value
+ *   the driver can never write: the top nibble is always 0.  Written at
+ *   init, after each capture, and on the online 1->0 reset.
+ */
+#define EMU_FIFO_EMPTY            0xFFFFFFFFU
+
 /* ----------------------------------------------------------------
  * AxiVersion initial register values (offsets relative to AVER)
  * ---------------------------------------------------------------- */

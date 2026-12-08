@@ -409,7 +409,7 @@ int32_t PgpCardG3_Command(struct DmaDevice *dev, uint32_t cmd, uint64_t arg) {
          tempLane = arg & 0xFF;
          tempVal  = (arg >> 8) & 0x1;
 
-         if (tempLane > 8) return(0);
+         if (tempLane >= 8) return(-1);
 
          spin_lock(&dev->commandLock);
 
@@ -434,10 +434,12 @@ int32_t PgpCardG3_Command(struct DmaDevice *dev, uint32_t cmd, uint64_t arg) {
 
       // Reset counters
       case PGP_Count_Reset:
+         // countRst is bit 0 of cardRstStat (firmware 0x04); bit 0 of
+         // pgpCardStat[0] (firmware 0x20) is the lane 0 loopback enable
          spin_lock(&dev->commandLock);
-         tmp = ioread32(&(reg->pgpCardStat[0]));  // Store old reg val
-         iowrite32(tmp|0x1, &(reg->pgpCardStat[0]));  // Set reset bit
-         iowrite32(tmp, &(reg->pgpCardStat[0]));  // Set old reg val
+         tmp = ioread32(&(reg->cardRstStat));  // Store old reg val
+         iowrite32(tmp|0x1, &(reg->cardRstStat));  // Set count reset bit
+         iowrite32(tmp, &(reg->cardRstStat));  // Set old reg val
          spin_unlock(&dev->commandLock);
          if (dev->debug > 0) dev_info(dev->device, "Count reset\n");
          return(0);
@@ -455,7 +457,7 @@ int32_t PgpCardG3_Command(struct DmaDevice *dev, uint32_t cmd, uint64_t arg) {
          tempLane = arg & 0xF;
          tempVal  = (arg >> 8) & 0xFF;
 
-         if (tempLane > 8) return(0);
+         if (tempLane >= 8) return(-1);
 
          iowrite32(tempVal, &(reg->pgpData[tempLane]));
 
@@ -696,10 +698,10 @@ void PgpCardG3_GetStatus(struct DmaDevice *dev, struct PgpStatus *status, uint8_
 
    tempVal = ioread32(&(reg->pgpCardStat[0]));
 
-   if (lane < 2) {
-      status->txReady  = ((tempVal >> (lane+30)) & 0x1);
-      status->rxReady  = ((tempVal >> (lane+28)) & 0x1);
-   }
+   // One QPLL per GTP quad: pllTxReady/pllRxReady bit 0 (bits 30/28) covers
+   // lanes 0-3 on the west quad, bit 1 (bits 31/29) lanes 4-7 on the east quad
+   status->txReady  = ((tempVal >> ((lane >> 2)+30)) & 0x1);
+   status->rxReady  = ((tempVal >> ((lane >> 2)+28)) & 0x1);
    status->loopBack = ((tempVal >> (lane+0))  & 0x1);
 
    tempVal = ioread32(&(reg->pgpCardStat[1]));
