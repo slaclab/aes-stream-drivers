@@ -28,9 +28,11 @@ LOC_VERS := $(patsubst %/,%,$(dir $(LOC_VERS)))
 LOC_VERS := $(notdir $(LOC_VERS))
 endif
 
-# Define RCE module directories
-RCE_DIRS := /sdf/group/faders/tools/xilinx/rce_linux_kernel/linux-xlnx-v2016.4
-RCE_DIRS += /sdf/group/faders/tools/xilinx/rce_linux_kernel/backup/linux-xlnx-v2016.1.01
+# RCE kernel trees to build against with `make rce`. The RCE modules require
+# Linux 5.0 or newer (minimum raised in the 8.0.0 release); the 4.x trees that
+# used to be listed here are no longer supported. Pass the trees explicitly:
+#    make rce RCE_DIRS="/path/to/linux-xlnx-5.x [/path/to/another]"
+RCE_DIRS ?=
 
 # Default target: Display the available build options
 all:

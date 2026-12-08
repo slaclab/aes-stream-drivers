@@ -147,10 +147,10 @@ bash scripts/ci-local/run_cell.sh --container ubuntu:24.04 --load-test 1 --phase
 ```
 
 This builds the modules inside a Docker container on the KVM guest
-(kernel 6.17+ Azure), loads them via insmod, runs the 13-test suite
+(kernel 6.17+ Azure), loads them via insmod, runs the 15-test suite
 (ioctl_test / file_ops_test / error_paths / multichannel / proc_interface /
-data_integrity / dmaLoopTest_idxEn / tuser_sweep / frame_sizes /
-small_frames / concurrent_open / backpressure / irq_modes),
+data_integrity / dmaLoopTest_idxEn / tuser_sweep / tx_flags / frame_sizes /
+small_frames / concurrent_open / dma_rate / backpressure / irq_modes),
 and checks dmesg for oops/panic/warnings. Takes ~5-10 minutes.
 
 ## Quick validation — GPU phase
@@ -203,7 +203,7 @@ and fail only here.
 | Key dmesg success marker | `datadev_emulator: emulator loaded successfully` | Same + `emu: BAR0 GPU Async V5 initialized (version=5, maxBuffers=N)` + `gpu engine poll thread starting` |
 | ioctl probe | `GPU_Is_Gpu_Async_Supp = 0` | `GPU_Is_Gpu_Async_Supp = 1` |
 | Driver node | `/dev/datadev_0` | `/dev/datadev_0` + `/dev/nvidia_p2p_stub_mem` (miscdevice) |
-| Success indicator in log | `=== Results: 13 passed, 0 failed ===` | `ALL GPU TESTS PASSED` |
+| Success indicator in log | `=== Results: 15 passed, 0 failed ===` | `ALL GPU TESTS PASSED` |
 | Typical runtime | 5-10 min | 8-15 min |
 
 ## Post-run verification
@@ -452,8 +452,9 @@ For dmesg-only signals (build_version, prbs seed, BAR0 init, etc.), you
 | 137 | Outer timeout fired SIGKILL — `--kill-after=30s` tripped after SIGTERM |
 
 `run_ci_parity.sh` aggregates these with offsets (exit 20-25 = provision
-stage, 30 = hang reproduced, 40+ = CPU matrix cell failure, 50+ = GPU
-matrix cell failure). See `scripts/run_ci_parity.sh:31-45` for the full table.
+stage, 30 = hang reproduced, 31 = hang_repro.sh could not run, 40+ = CPU
+matrix cell failure, 50+ = GPU matrix cell failure). See
+`scripts/run_ci_parity.sh:31-45` for the full table.
 
 ## Interpreting common failures
 

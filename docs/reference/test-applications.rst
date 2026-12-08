@@ -257,12 +257,14 @@ dmaGpuToggleTest
 ^^^^^^^^^^^^^^^^
 
 Mid-stream state-transition test for the emulator's GPU async data path.
-Four subtests: disable TX/RX mid-run and verify the frame counters settle
-at zero, re-enable and verify PRBS-clean frames, reduce the active buffer
-count from 4 to 2 while traffic flows and verify no dmesg warnings or PRBS
-mismatches, then register a single 64 KiB write buffer without overriding
-``RemoteWriteMaxSize`` and verify the emulator's RX fill stays inside the
-buffer (guard bytes past the registered window are checked from userspace).
+Five subtests: (1) disable TX/RX mid-run and verify the frame counters settle
+at zero, (2) verify that a read request parked on a slot before the disable is
+dropped and does not fire after re-enable, (3) re-enable and verify PRBS-clean
+frames, (4) reduce the active buffer count from 4 to 2 while traffic flows and
+verify no dmesg warnings or PRBS mismatches, then (5) register a single 64 KiB
+write buffer without overriding ``RemoteWriteMaxSize`` and verify the emulator's
+RX fill stays inside the buffer (guard bytes past the registered window are
+checked from userspace).
 
 .. code-block:: text
 
@@ -276,9 +278,9 @@ The ``tests/`` directory contains shell scripts that compose the C++
 applications into higher-level integration tests. Most scripts are invoked
 during CI, either directly by ``scripts/ci/test-cpu.sh`` /
 ``scripts/ci/test-gpu.sh`` or through the ``run_tests.sh`` master runner.
-Three scripts have no CI caller and are manual-only: ``test_dma_rate.sh``,
-``test_gpu_ioctls.sh`` (CI runs the ``dmaGpuIoctlTest`` binary directly
-instead) and ``test_reload_segfault.sh``.
+Two scripts have no CI caller and are manual-only: ``test_gpu_ioctls.sh``
+(CI runs the ``dmaGpuIoctlTest`` binary directly instead) and
+``test_reload_segfault.sh``.
 
 .. list-table::
    :header-rows: 1

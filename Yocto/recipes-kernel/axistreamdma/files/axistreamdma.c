@@ -37,6 +37,12 @@
 #include <linux/of_irq.h>
 #include <linux/version.h>
 
+// set_dma_ops() moved to <linux/dma-map-ops.h> when <linux/dma-mapping.h>
+// was split in Linux 5.10; before that it comes from <asm/dma-mapping.h>.
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 10, 0)
+#include <linux/dma-map-ops.h>
+#endif
+
 #ifndef DMA_TX_BUFF_COUNT
 #define DMA_TX_BUFF_COUNT 128
 #endif
