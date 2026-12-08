@@ -308,6 +308,11 @@ int Rce_Probe(struct platform_device *pdev) {
    // Print a message indicating whether this attribute was found and coherent
     // dma is enabled.
    pr_info("%s: Probe: Coherent DMA set to %s\n", MOD_NAME, dev->device->dma_coherent ? "true" : "false");
+   // Unlike the pre-6.0 branch below, the driver can no longer force coherent
+   // DMA ops for the ACP modes, so warn when the device tree does not match.
+   if (((dev->cfgMode & BUFF_ARM_ACP) || (dev->cfgMode & AXIS2_RING_ACP)) && !dev->device->dma_coherent) {
+      pr_warn("%s: Probe: ACP mode requested (cfgMode=%i) but 'dma-coherent' is not set in the device tree\n", MOD_NAME, dev->cfgMode);
+   }
 #else
    if ((dev->cfgMode & BUFF_ARM_ACP) || (dev->cfgMode & AXIS2_RING_ACP)) {
       // Set DMA operations to coherent if supported
