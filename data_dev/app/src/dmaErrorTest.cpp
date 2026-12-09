@@ -3,7 +3,7 @@
  * Company    : SLAC National Accelerator Laboratory
  *-----------------------------------------------------------------------------
  * Description:
- *    Error-path sanity test for the datadev driver. Exercises five failure
+ *    Error-path sanity test for the datadev driver. Exercises six failure
  *    modes that must be handled gracefully without a kernel panic:
  *      1. Buffer exhaustion via dmaGetIndex until no TX buffers remain
  *      2. Oversized write exceeding cfgSize
@@ -12,6 +12,8 @@
  *         0xFFFFFFFF), with the device still usable afterwards
  *      5. Batch index return with a trailing invalid index must not strand
  *         the RX buffers named ahead of it
+ *      6. A zero-length write followed by a normal frame, which must still
+ *         loop back (the TX engine must not stall on the 0-byte descriptor)
  *    Exits 0 if every case behaves as expected, 1 otherwise.
  * ----------------------------------------------------------------------------
  * This file is part of the aes_stream_drivers package. It is subject to
@@ -62,7 +64,7 @@ struct PrgArgs {
 static struct PrgArgs DefArgs = { DEFAULT_AXI_DEVICE };
 
 static char args_doc[] = "";
-static char doc[]      = "Exercise datadev error paths: buffer exhaustion, oversized write, invalid buffer index, out-of-range destination, partially invalid index batch.";
+static char doc[]      = "Exercise datadev error paths: buffer exhaustion, oversized write, invalid buffer index, out-of-range destination, partially invalid index batch, zero-length write.";
 
 static struct argp_option options[] = {
    { "path", 'p', "PATH", 0, "Path of datadev device to use. Default=" DEFAULT_AXI_DEVICE ".", 0 },
@@ -335,6 +337,61 @@ int main(int argc, char **argv) {
                       missBefore, missAfter);
                errors++;
             }
+         }
+      }
+   }
+
+   // -------------------------------------------------------------------------
+   // Test 6 -- Zero-length write
+   //   Dma_Write accepts wr.size == 0 and the firmware returns the TX
+   //   descriptor like any other (the reader sees a 0-byte completion). The
+   //   write itself reports 0 bytes, the same value as "no TX buffer free",
+   //   so the observable contract is that TX keeps flowing: a normal frame
+   //   written right after it must still loop back. The emulator used
+   //   readFifoB == 0 as its empty marker, never consumed the zero-length
+   //   descriptor and parked every later TX until the driver was reloaded.
+   //   Destination 0 is still owned by this descriptor from Test 5.
+   // -------------------------------------------------------------------------
+   {
+      uint8_t  payload[64];
+      fd_set   fds;
+      struct timeval timeout;
+      ssize_t  ret;
+      bool     looped = false;
+
+      memset(payload, 0x5A, sizeof(payload));
+
+      ret = dmaWrite(fd, payload, 0, axisSetFlags(0x2, 0x0, 0), 0);
+      if (ret < 0) {
+         printf("FAIL: zero-length write rejected (ret=%zd errno=%d)\n", ret, errno);
+         errors++;
+      } else if ((ret = dmaWrite(fd, payload, sizeof(payload), axisSetFlags(0x2, 0x0, 0), 0)) != (ssize_t)sizeof(payload)) {
+         printf("FAIL: write after a zero-length write returned %zd\n", ret);
+         errors++;
+      } else {
+         // Drain until the 64-byte frame arrives; the zero-length frame may
+         // come back first as a 0-byte completion flagged DMA_ERR_FIFO
+         for (int tries = 0; tries < 8 && !looped; tries++) {
+            struct DmaReadData rd;
+
+            FD_ZERO(&fds);
+            FD_SET(fd, &fds);
+            timeout.tv_sec  = 5;
+            timeout.tv_usec = 0;
+            if (select(fd + 1, &fds, NULL, NULL, &timeout) <= 0) break;
+
+            memset(&rd, 0, sizeof(rd));
+            if (read(fd, &rd, sizeof(rd)) <= 0) break;
+            dmaRetIndex(fd, rd.index);
+            if (rd.ret == static_cast<int32_t>(sizeof(payload))) looped = true;
+         }
+
+         if (looped) {
+            printf("PASS: TX still flows after a zero-length write\n");
+            passed++;
+         } else {
+            printf("FAIL: no loopback frame after a zero-length write (TX stalled)\n");
+            errors++;
          }
       }
    }

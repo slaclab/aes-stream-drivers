@@ -186,6 +186,9 @@ Tests:
 5. **Partially invalid index batch**: holds a few loopback frames by index,
    returns them in one ``dmaRetIndexes`` call that ends with an out-of-range
    index, expects rejection and an unchanged ``DMA_Get_RxBuffMiss_Count``.
+6. **Zero-length write**: writes a 0-byte frame, then a normal frame, and
+   expects the normal frame to loop back (the TX engine must not stall on the
+   zero-length descriptor).
 
 dmaSmallFrameTest
 ^^^^^^^^^^^^^^^^^
