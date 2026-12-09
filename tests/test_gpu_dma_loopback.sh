@@ -33,6 +33,8 @@ set -uo pipefail
 
 DEV="${DEV:-/dev/datadev_0}"
 APP_BIN="${APP_BIN:-data_dev/app/bin}"
+# Repo root for the inputs below that are not parameterised (build stamps, git diff gate)
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 # Color output
 RED='\033[0;31m'
@@ -60,7 +62,7 @@ echo "RUN: gpu_dma_loopback"
 echo_step "Preamble gate 1: EMU_BUILD_VERSION sysfs assertion"
 
 SYSFS_EMU=$(cat /sys/module/datadev_emulator/parameters/build_version 2>/dev/null || echo "MISSING")
-STAMP_EMU=$(cat emulator/driver/.build_version 2>/dev/null || echo "MISSING")
+STAMP_EMU=$(cat "$REPO_ROOT/emulator/driver/.build_version" 2>/dev/null || echo "MISSING")
 if [ "$SYSFS_EMU" != "$STAMP_EMU" ]; then
    echo_fail "Stale emulator module detected: expected=$STAMP_EMU got=$SYSFS_EMU"
    exit 1
@@ -68,7 +70,7 @@ fi
 echo "[PASS] EMU_BUILD_VERSION emulator=$SYSFS_EMU"
 
 SYSFS_STUB=$(cat /sys/module/nvidia_p2p_stub/parameters/build_version 2>/dev/null || echo "MISSING")
-STAMP_STUB=$(cat emulator/gpu_stub/.build_version 2>/dev/null || echo "MISSING")
+STAMP_STUB=$(cat "$REPO_ROOT/emulator/gpu_stub/.build_version" 2>/dev/null || echo "MISSING")
 if [ "$SYSFS_STUB" != "$STAMP_STUB" ]; then
    echo_fail "Stale stub module detected: expected=$STAMP_STUB got=$SYSFS_STUB"
    exit 1
@@ -80,20 +82,20 @@ echo "[PASS] EMU_BUILD_VERSION stub=$SYSFS_STUB"
 # ============================================================================
 echo_step "Preamble gate 2: gpu_async.c zero-diff vs origin/main"
 
-if git diff --exit-code origin/main -- \
+if git -C "$REPO_ROOT" diff --exit-code origin/main -- \
       common/driver/gpu_async.c \
       data_dev/driver/src/gpu_async.c >/dev/null 2>&1; then
    echo "[PASS] gpu_async.c unchanged from origin/main"
 else
-   BASE=$(git merge-base HEAD origin/main 2>/dev/null || true)
+   BASE=$(git -C "$REPO_ROOT" merge-base HEAD origin/main 2>/dev/null || true)
    if [ -n "$BASE" ]; then
-      if git diff --exit-code "$BASE" -- \
+      if git -C "$REPO_ROOT" diff --exit-code "$BASE" -- \
             common/driver/gpu_async.c \
             data_dev/driver/src/gpu_async.c >/dev/null 2>&1; then
          echo "[PASS] gpu_async.c unchanged from merge-base $BASE"
       else
          echo_fail "gpu_async.c modified — real-HW regression risk"
-         git diff "$BASE" -- common/driver/gpu_async.c data_dev/driver/src/gpu_async.c
+         git -C "$REPO_ROOT" diff "$BASE" -- common/driver/gpu_async.c data_dev/driver/src/gpu_async.c
          exit 1
       fi
    else
