@@ -351,6 +351,11 @@ int main(int argc, char **argv) {
    memcpy(&args, &DefArgs, sizeof(struct PrgArgs));
    argp_parse(&argp, argc, argv, 0, 0, &args);
 
+   // Line-buffer stdout so a timeout-killed run (the test scripts redirect it to
+   // a file and SIGTERM the process) keeps every completed stats line and
+   // mismatch report instead of losing the block still in the stdio buffer
+   setvbuf(stdout, NULL, _IOLBF, 0);
+
    // Generating endpoints
    dCount = 0;
 
