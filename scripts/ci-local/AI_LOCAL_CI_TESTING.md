@@ -502,8 +502,11 @@ Ad-hoc scripts you write should default to `--pid=host` if they touch
 bash scripts/run_ci_parity.sh --no-hang-repro --matrix
 ```
 
-Runs the full CPU + GPU matrix (Ubuntu 24.04, Ubuntu 22.04, Rocky 9,
-Debian experimental) in both build-only and load-test modes. Takes
+Runs the full CPU + GPU matrix: Ubuntu 24.04 in both build-only and
+load-test mode, plus Ubuntu 22.04, Rocky 9, Debian experimental and Fedora
+rawhide in the modes listed in `CPU_CELLS` / `GPU_CELLS` of `run_matrix.sh`
+(load-test only for the CPU phase; 22.04 and Rocky 9 are build-only for the
+GPU phase). Takes
 ~20-30 minutes. Use this **before finalizing a phase or PR**, not during
 iteration — single-cell runs are the fast path.
 
