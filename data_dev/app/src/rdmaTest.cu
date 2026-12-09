@@ -482,21 +482,22 @@ static void runSimpleLoop(TestSession& s) {
             printf("\n");
         }
 
-        /* Dump first event to file. */
+        /* Dump first event to file: the dmaHeaderSize descriptor followed by the
+         * hdr.size payload bytes, the same frame the -x dump prints. */
         if (!s_dumpFile.empty() && !s_dumpToFile) {
-            const size_t maxBytes = static_cast<size_t>(s.bufSize) +
-                                    static_cast<size_t>(s.dmaHeaderSize);
-            if (hdr.size == 0 || hdr.size > maxBytes) {
+            if (hdr.size == 0 || hdr.size > uint32_t(s.bufSize)) {
                 fprintf(stderr,
-                        "Skipping dump: invalid hdr.size=%u (expected 1..%zu)\n",
-                        hdr.size, maxBytes);
+                        "Skipping dump: invalid hdr.size=%u (expected 1..%d)\n",
+                        hdr.size, s.bufSize);
             } else {
-                std::vector<uint8_t> filebuf(hdr.size);
-                assertOk(cuMemcpyDtoH(filebuf.data(), s.rxBuffers[curBuff].ptr, hdr.size));
+                const size_t frameBytes = static_cast<size_t>(s.dmaHeaderSize) +
+                                          static_cast<size_t>(hdr.size);
+                std::vector<uint8_t> filebuf(frameBytes);
+                assertOk(cuMemcpyDtoH(filebuf.data(), s.rxBuffers[curBuff].ptr, frameBytes));
                 std::ofstream file;
                 file.open(s_dumpFile.c_str(), std::ios::binary | std::ios::out);
                 if (file.good()) {
-                    file.write((char*)filebuf.data(), hdr.size);
+                    file.write((char*)filebuf.data(), frameBytes);
                     fprintf(stderr, "Dumped event data to %s\n", s_dumpFile.c_str());
                 } else {
                     fprintf(stderr, "Failed to dump event data to %s\n",
