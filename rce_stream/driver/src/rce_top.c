@@ -32,7 +32,9 @@
 #include <linux/of_irq.h>
 #include <linux/version.h>
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 15, 0)
+// set_dma_ops() moved to <linux/dma-map-ops.h> when <linux/dma-mapping.h>
+// was split in Linux 5.10; before that it comes from <asm/dma-mapping.h>.
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 10, 0)
 #include <linux/dma-map-ops.h>
 #endif
 
@@ -103,6 +105,7 @@ int Rce_Probe(struct platform_device *pdev) {
    int32_t      x;
    const char * tmpName = NULL;
    int32_t      tmpIdx;
+   int32_t      ret = -1;
 
    // Find matching entry
    tmpIdx = -1;
@@ -135,9 +138,6 @@ int Rce_Probe(struct platform_device *pdev) {
    memset(dev, 0, sizeof(struct DmaDevice));
    dev->index = tmpIdx;
 
-   // Increment count
-   gDmaDevCount++;
-
    // Create a device name
    strcpy(dev->devName,tmpName);//NOLINT
 
@@ -152,7 +152,7 @@ int Rce_Probe(struct platform_device *pdev) {
    dev->device = &(pdev->dev);
 
    // Map memory now in order to probe
-   if ( Dma_MapReg(dev) < 0 ) return(-1);
+   if ( Dma_MapReg(dev) < 0 ) goto err_post_irq_map;
 
    // Determine which index to use
    switch (tmpIdx) {
@@ -175,8 +175,7 @@ int Rce_Probe(struct platform_device *pdev) {
          dev->cfgMode    = cfgMode2;
          break;
       default:
-         return(-1);
-         break;
+         goto err_post_mapreg;  // No configuration for this index
    }
 
    // Instance independent
@@ -191,9 +190,8 @@ int Rce_Probe(struct platform_device *pdev) {
    } else {
       iowrite32(0x1, ((uint8_t *)dev->reg)+0x8);
       if ( ioread32(((uint8_t *)dev->reg)+0x8) != 0x1 ) {
-         release_mem_region(dev->baseAddr, dev->baseSize);
          dev_info(dev->device, "Probe: Empty register space. Exiting\n");
-         return(-1);
+         goto err_post_mapreg;
       }
       dev->hwFunc = &(AxisG1_functions);
    }
@@ -201,13 +199,38 @@ int Rce_Probe(struct platform_device *pdev) {
    // Coherent
    /* not available on arm64 */
 #if !defined( __aarch64__)
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0)
+   // arm_coherent_dma_ops was removed with the arm32 dma-direct conversion in
+   // Linux 6.0; coherency now comes from the 'dma-coherent' device tree property.
+   // Unlike the pre-6.0 branch below, the driver can no longer force coherent
+   // DMA ops for the ACP modes, so warn when the device tree does not match.
+   dev_info(dev->device, "Probe: Coherent DMA set to %s\n", dev->device->dma_coherent ? "true" : "false");
+   if ( ((dev->cfgMode & BUFF_ARM_ACP) || (dev->cfgMode & AXIS2_RING_ACP)) && !dev->device->dma_coherent ) {
+      dev_warn(dev->device, "Probe: ACP mode requested (cfgMode=%i) but 'dma-coherent' is not set in the device tree\n", dev->cfgMode);
+   }
+#else
    if ( (dev->cfgMode & BUFF_ARM_ACP) || (dev->cfgMode & AXIS2_RING_ACP) ) {
       set_dma_ops(&pdev->dev, &arm_coherent_dma_ops);
       dev_info(dev->device, "Probe: Set COHERENT DMA =%i\n", dev->cfgMode);
    }
 #endif
-   // Call common dma init function
-   return(Dma_Init(dev));
+#endif
+   // Call common dma init function. Its early failure paths (chrdev, class,
+   // device, proc) do not unmap the registers, so always unwind through
+   // err_post_mapreg; Dma_UnmapReg is idempotent, so a double call is harmless.
+   if ( Dma_Init(dev) < 0 ) goto err_post_mapreg;
+
+   // Count the device only once it is fully initialized, so that Dma_Init's
+   // cleanup_class_create (gDmaDevCount == 0) can destroy the class on failure
+   gDmaDevCount++;
+   return 0;
+
+err_post_mapreg:
+   Dma_UnmapReg(dev);
+err_post_irq_map:
+   irq_dispose_mapping(dev->irq);
+   memset(dev, 0, sizeof(*dev));
+   return ret;
 }
 
 
@@ -219,6 +242,7 @@ void Rce_Remove(struct platform_device *pdev) {
 #endif
    int32_t      x;
    int32_t      tmpIdx;
+   uint32_t     irq;
 
    struct DmaDevice *dev = NULL;
 
@@ -247,8 +271,14 @@ void Rce_Remove(struct platform_device *pdev) {
    // Decrement count
    gDmaDevCount--;
 
-   // Call common dma init function
+   // Dma_Clean zeroes the device structure, so save the virq first
+   irq = dev->irq;
+
+   // Call common dma clean function
    Dma_Clean(dev);
+
+   // Release the virq mapping created in Rce_Probe (no-op for irq 0)
+   irq_dispose_mapping(irq);
    pr_info("%s: Remove: Driver is unloaded.\n", MOD_NAME);
 #if PLATREMOVE_RETURNS_INT
    return(0);

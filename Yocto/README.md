@@ -2,6 +2,8 @@
 
 # How to compile axi_stream_driver with Yocto
 
+The Yocto kernel modules require Linux 5.0 or newer (minimum raised in the 8.0.0 release); older kernels are not supported.
+
 ```bash
 # Step 1 - Create a new application layer
 # Note: Only perform this step if you do not already have an application layer created 
@@ -14,10 +16,10 @@ mkdir -p $proj_dir/sources/meta-myapplications/recipes-kernel
 cp -rfL /path/to/my/aes-stream-drivers/Yocto/recipes-kernel/axistreamdma $proj_dir/sources/meta-myapplications/recipes-kernel/.
 
 # Step 3 - Enable kernel module build in the layer
-echo "MACHINE_ESSENTIAL_EXTRA_RRECOMMENDS += \"axistreamdma\"" >> $proj_dir/conf/layer.conf
+echo "MACHINE_ESSENTIAL_EXTRA_RRECOMMENDS += \"axistreamdma\"" >> $proj_dir/conf/local.conf
 
 # Step 4 (Optional) - Enable automatic loading of kernel module
-echo "KERNEL_MODULE_AUTOLOAD += \"axi_stream_dma\"" >> $proj_dir/conf/layer.conf
+echo "KERNEL_MODULE_AUTOLOAD += \"axi_stream_dma\"" >> $proj_dir/conf/local.conf
 
 # Step 5 - add module to device tree
 # Note: example below assume module's base address assigned to 0xb0000000 in Xilinx IP core
@@ -51,10 +53,10 @@ mkdir -p $proj_dir/sources/meta-myapplications/recipes-kernel
 cp -rfL /path/to/my/aes-stream-drivers/Yocto/recipes-kernel/aximemorymap $proj_dir/sources/meta-myapplications/recipes-kernel/.
 
 # Step 3 - Enable kernel module build in the layer
-echo "MACHINE_ESSENTIAL_EXTRA_RRECOMMENDS += \"aximemorymap\"" >> $proj_dir/conf/layer.conf
+echo "MACHINE_ESSENTIAL_EXTRA_RRECOMMENDS += \"aximemorymap\"" >> $proj_dir/conf/local.conf
 
 # Step 4 (Optional) - Enable automatic loading of kernel module
-echo "KERNEL_MODULE_AUTOLOAD += \"axi_memory_map\"" >> $proj_dir/conf/layer.conf
+echo "KERNEL_MODULE_AUTOLOAD += \"axi_memory_map\"" >> $proj_dir/conf/local.conf
 
 # Step 5 - No action required for device tree
 # Note: axi_memory_map does NOT require an entry for the device-tree

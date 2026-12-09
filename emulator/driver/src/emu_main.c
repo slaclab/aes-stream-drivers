@@ -286,12 +286,13 @@ static int __init emu_init(void)
 
    /* Step 6: Start DMA engine polling BEFORE creating the PCI host bridge.
     * The poll thread must be running when pci_bus_add_devices() triggers
-    * the datadev driver's probe so it can capture the ~1024 WriteFree calls
+    * the datadev driver's probe so it can capture the single WriteFree
     * that AxisG2_Init issues immediately after writing the ring base
-    * addresses.  If the thread starts after probe, it only sees the last
-    * WriteFree value (single register, overwritten for each buffer) and the
-    * free-buffer pool stays at 0 or 1 entry, causing every TX loopback to
-    * complete with size=0 and RxCount to remain zero in all tests. */
+    * addresses (addrWidth=1 limits the driver to one free buffer
+    * outstanding; see dma_engine.c).  If the thread starts after probe
+    * and misses it, the free-buffer pool stays empty, causing every TX
+    * loopback to complete with size=0 and RxCount to remain zero in all
+    * tests. */
    emu_dma_start(&emu_dma);
 
    /* Step 6b: Initialize and start the GPU-async half-FSM engine.

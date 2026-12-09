@@ -105,7 +105,7 @@ gpu_async_regs_test.o: gpu_async_regs_test.cpp $(REPO_ROOT)/include/GpuAsyncRegs
 $(GPU_REGS_BIN): $(GPU_REGS_OBJS)
 	$(CXX) $(CXXFLAGS) $(GPU_REGS_OBJS) -o $@ $(LDFLAGS)
 
-dma_addmask_test.o: dma_addmask_test.cpp
+dma_addmask_test.o: dma_addmask_test.cpp $(REPO_ROOT)/include/DmaDriver.h
 	$(CXX) $(CXXFLAGS) $(DMA_INCLUDES) -c $< -o $@
 
 $(DMA_BIN): $(DMA_OBJS)

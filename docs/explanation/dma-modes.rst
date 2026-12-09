@@ -66,21 +66,28 @@ small for the expected burst rate, buffers will be exhausted and transfers will 
 Buffer State Machine
 --------------------
 
-Each buffer is tracked by the ``DmaBuffer`` struct with three boolean flags:
+Each buffer is tracked by the ``DmaBuffer`` struct through three ownership fields:
+``inHw`` (posted to, or queued for, the DMA engine), ``inQ`` (held in a software queue) and
+``userHas`` (the userspace descriptor that holds the buffer index). Their combinations map
+onto the counters reported by ``/proc/datadev_N`` and the ``DMA_Get_*Buff*_Count`` ioctls:
 
-.. code-block:: c
+- ``inHw=1, inQ=0``: posted to the DMA engine ("Buffers In Hw").
+- ``inHw=1, inQ=1``: waiting in the driver's pre-hardware queue for a free descriptor slot
+  ("Buffers In Pre-Hw Q").
+- ``inHw=0, inQ=1``: in a software queue: the owning descriptor's receive queue for RX
+  buffers, the free transmit queue for TX buffers ("Buffers In Rx Queue" / "Buffers In Sw
+  Queue").
+- ``userHas != NULL``: held by a user process after an index-mode read (RX) or
+  ``dmaGetIndex`` (TX) ("Buffers In User").
+- all three clear: the buffer is unaccounted for. This is what the
+  ``DMA_Get_RxBuffMiss_Count`` / ``DMA_Get_TxBuffMiss_Count`` ioctls report; it is normally
+  0 and a nonzero value indicates a leaked or lost buffer.
 
-   /* dma_buffer.h */
-   /* inHw: buffer is currently in DMA hardware (submitted to the engine) */
-   /* inQ:  buffer is in the software receive queue, waiting for a user read */
-   /* userHas != NULL: a userspace process holds this buffer index */
-   /* all false: buffer is in the free pool, available for allocation */
-
-The state transitions are: free pool → submitted to hardware (``inHw=1``) → software receive
-queue (``inQ=1``) → user holds it (``userHas!=NULL``) → returned to free pool via
-``dmaRetIndex``. A buffer that stays in the ``userHas`` state (because userspace never called
-``dmaRetIndex``) is never recycled. Leaking buffers this way drains the pool after
-``cfgRxCount`` reads, causing the driver to stop delivering data to that descriptor.
+There is no idle free pool. ``dmaRetIndex`` hands an RX buffer straight back to the hardware
+(``retRxBuffer``) and a TX buffer back to the transmit queue. A buffer that stays in the
+``userHas`` state (because userspace never called ``dmaRetIndex``) is never recycled. Leaking
+buffers this way starves the hardware of RX buffers after ``cfgRxCount`` reads, causing the
+driver to stop delivering data to that descriptor.
 
 Zero-Copy Data Path
 -------------------

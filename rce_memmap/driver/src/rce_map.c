@@ -29,6 +29,10 @@
 #include <linux/slab.h>
 #include <linux/version.h>
 
+#ifndef RHEL_RELEASE_VERSION
+#define RHEL_RELEASE_VERSION(...) 0
+#endif
+
 // Module Name
 #define MOD_NAME "rce_memmap"
 
@@ -79,36 +83,45 @@ int Map_Init(void) {
       return(-1);
    }
 
-   // Create class struct if it does not already exist
+   // Create class struct if it does not already exist.
+   // class_create() returns an ERR_PTR on failure, never NULL.
    if (gCl == NULL) {
       printk(KERN_INFO MOD_NAME " Init: Creating device class\n");
-      if ((gCl = class_create(THIS_MODULE, dev.devName)) == NULL) {
+      // class_create() lost its owner argument in Linux 6.4
+      // RHEL9.4+ backported this breaking change from kernel 6.4.0
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 4, 0) || (defined(RHEL_RELEASE_CODE) && RHEL_RELEASE_CODE >= RHEL_RELEASE_VERSION(9, 4))
+      gCl = class_create(dev.devName);
+#else
+      gCl = class_create(THIS_MODULE, dev.devName);
+#endif
+      if (IS_ERR(gCl)) {
          printk(KERN_ERR MOD_NAME " Init: Failed to create device class\n");
-         return(-1);
+         gCl = NULL;
+         goto err_chrdev;
       }
       gCl->devnode = (void *)Map_DevNode;
    }
 
-   // Attempt to create the device
-   if (device_create(gCl, NULL, dev.devNum, NULL, dev.devName) == NULL) {
+   // Attempt to create the device. device_create() returns an ERR_PTR on failure.
+   if (IS_ERR_OR_NULL(device_create(gCl, NULL, dev.devNum, NULL, "%s", dev.devName))) {
       printk(KERN_ERR MOD_NAME " Init: Failed to create device file\n");
-      return -1;
+      goto err_class;
    }
 
    // Init the device
    cdev_init(&(dev.charDev), &MapFunctions);
    dev.major = MAJOR(dev.devNum);
 
-   // Add the charactor device
-   if (cdev_add(&(dev.charDev), dev.devNum, 1) == -1) {
+   // Add the charactor device. cdev_add() returns a negative errno on failure.
+   if (cdev_add(&(dev.charDev), dev.devNum, 1) < 0) {
       printk(KERN_ERR MOD_NAME " Init: Failed to add device file.\n");
-      return -1;
+      goto err_device;
    }
 
    // Map initial space
    if ( (dev.maps = (struct MemMap *)kmalloc(sizeof(struct MemMap), GFP_KERNEL)) == NULL ) {
       printk(KERN_ERR MOD_NAME " Init: Could not allocate map memory\n");
-      return (-1);
+      goto err_cdev;
    }
    dev.maps->addr = cfgMinAddr;
    dev.maps->next = NULL;
@@ -119,7 +132,8 @@ int Map_Init(void) {
    if (!dev.maps->base) {
       printk(KERN_ERR MOD_NAME " Init: Could not map memory addr %p with size 0x%x.\n", (void *)dev.maps->addr, MAP_SIZE);
       kfree(dev.maps);
-      return (-1);
+      dev.maps = NULL;
+      goto err_cdev;
    }
    printk(KERN_INFO MOD_NAME " Init: Mapped addr %p with size 0x%x to %p.\n", (void *)dev.maps->addr, MAP_SIZE, (void *)dev.maps->base);
 
@@ -132,11 +146,27 @@ int Map_Init(void) {
 //   }
 
    return(0);
+
+   // Unwind in reverse order; module_init failure does not run Map_Exit
+err_cdev:
+   cdev_del(&(dev.charDev));
+err_device:
+   device_destroy(gCl, dev.devNum);
+err_class:
+   class_destroy(gCl);
+   gCl = NULL;
+err_chrdev:
+   unregister_chrdev_region(dev.devNum, 1);
+   return(-1);
 }
 
 // Cleanup device
 void Map_Exit(void) {
    struct MemMap *tmp;
+
+   // Remove the character device before its dev_t is released;
+   // unregister_chrdev_region() does not take it out of the chrdev map.
+   cdev_del(&(dev.charDev));
 
    // Unregister Device Driver
    if ( gCl != NULL ) {

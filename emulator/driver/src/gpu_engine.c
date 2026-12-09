@@ -316,10 +316,8 @@ static void emu_gpu_rx_tick(struct emu_gpu_engine *eng)
    eng->rx_prbs_seq++;
 
    /* Per-frame RX instrumentation. Gated on emu_gpu_debug_sc2
-    * (module_param in emu_main.c, default 0). Literal prefix
-    * "emu_gpu: " is load-bearing: the shell wrapper greps for it.
-    * No rate limiting. pr_info under spinlock is safe per kernel
-    * conventions. */
+    * (module_param in emu_main.c, default 0). No rate limiting.
+    * pr_info under spinlock is safe per kernel conventions. */
    if (emu_gpu_debug_sc2)
       pr_info("emu_gpu: buf=%u rx_seq=0x%08x\n",
               idx, eng->rx_prbs_seq);
