@@ -440,7 +440,7 @@ For dmesg-only signals (build_version, prbs seed, BAR0 init, etc.), you
 
 ## Cell exit-code legend
 
-`run_cell.sh` exit codes (from `scripts/ci-local/run_cell.sh:34-53`):
+`run_cell.sh` exit codes (from the `Exit codes:` comment at `scripts/ci-local/run_cell.sh:62-66`):
 
 | Exit | Meaning |
 |------|---------|
@@ -453,8 +453,9 @@ For dmesg-only signals (build_version, prbs seed, BAR0 init, etc.), you
 
 `run_ci_parity.sh` aggregates these with offsets (exit 20-25 = provision
 stage, 30 = hang reproduced, 31 = hang_repro.sh could not run, 40+ = CPU
-matrix cell failure, 50+ = GPU matrix cell failure). See
-`scripts/run_ci_parity.sh:31-45` for the full table.
+matrix cell failure, 50+ = GPU matrix cell failure, 60+ = PGP matrix cell
+failure). See the `Exit codes:` comment at `scripts/run_ci_parity.sh:46-57` for
+the full table.
 
 ## Interpreting common failures
 
