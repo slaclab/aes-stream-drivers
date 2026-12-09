@@ -145,7 +145,7 @@ size_t dmaAllocBuffers(struct DmaDevice *dev, struct DmaBufferList *list,
       if (buff->buffAddr == NULL || buff->buffHandle == 0) {
          dev_err(dev->device, "dmaAllocBuffers: Failed to create stream buffer and dma mapping.\n");
 #if LINUX_VERSION_CODE < KERNEL_VERSION(5, 15, 0)
-         if ((list->dev->cfgMode & BUFF_STREAM) && buff->buffAddr != NULL) kfree(buff->buffAddr);
+         if (list->dev->cfgMode & BUFF_STREAM) kfree(buff->buffAddr);
 #endif
          kfree(buff);
          goto cleanup_buffers;
