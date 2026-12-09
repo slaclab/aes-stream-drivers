@@ -113,7 +113,8 @@ int32_t Gpu_Init(struct DmaDevice *dev, uint32_t offset) {
  * It supports adding and removing NVIDIA Memory. If the command
  * is not recognized, it logs a warning and returns an error.
  *
- * Return: 0 on success, -1 on error.
+ * Return: command-specific value (the buffer count for GPU_Get_Max_Buffers),
+ * 0 on success, a negative errno or -1 on error.
  */
 int32_t Gpu_Command(struct DmaDevice *dev, uint32_t cmd, uint64_t arg) {
    struct GpuData* data = dev->utilData;
@@ -183,6 +184,7 @@ int32_t Gpu_AddNvidia(struct DmaDevice *dev, uint64_t arg) {
    size_t  mapSize;
    uint32_t offset = 0;
    size_t  minSize = 0;
+   uint32_t hdrBytes = 0;
 
    struct GpuData   * data;
    struct GpuBuffer * buffer;
@@ -295,9 +297,13 @@ int32_t Gpu_AddNvidia(struct DmaDevice *dev, uint64_t arg) {
 
          // Update buffer count and write DMA addresses to device
          if (buffer->write) {
+            // The firmware writes the DMA header at the buffer base and the payload DATA_BYTES_C bytes
+            // after it, so the size programmed below is the payload room, not the whole pinned size
+            hdrBytes = readGpuAsyncReg(data->base, &GpuAsyncReg_DmaDataBytes);
+
             // Bit of a hack to catch V4+ API misuses. Since v4 has only one maxSize register, it needs to match for all buffers
-            minSize = readGpuAsyncReg(data->base, &GpuAsyncReg_RemoteWriteMaxSizeV4);
-            if (minSize > 1 && minSize != mapSize) {
+            minSize = (data->version >= 4) ? readGpuAsyncReg(data->base, &GpuAsyncReg_RemoteWriteMaxSizeV4) : 0;
+            if (minSize > 1 && minSize != (mapSize - hdrBytes)) {
                dev_warn(dev->device, "Gpu_AddNvidia: mapSize=%zu does not match last configured mapSize of %zu. Write buffers must all be identically sized\n",
                   mapSize, minSize);
                // Undo the DMA mapping and the pin before rejecting the buffer
@@ -320,9 +326,9 @@ int32_t Gpu_AddNvidia(struct DmaDevice *dev, uint64_t arg) {
             writel((dma_address >> 32) & 0xFFFFFFFF, data->base + offset + 0x4);
 
             if (data->version < 4) {
-               writel(mapSize, data->base + GPU_ASYNC_REG_WRITE_BASE_V1 + data->writeBuffers.count * 16ULL + 0x8);
+               writel(mapSize - hdrBytes, data->base + GPU_ASYNC_REG_WRITE_BASE_V1 + data->writeBuffers.count * 16ULL + 0x8);
             } else {
-               writeGpuAsyncReg(data->base, &GpuAsyncReg_RemoteWriteMaxSizeV4, mapSize);
+               writeGpuAsyncReg(data->base, &GpuAsyncReg_RemoteWriteMaxSizeV4, mapSize - hdrBytes);
             }
             data->writeBuffers.count++;
          } else {
@@ -475,13 +481,12 @@ static void Gpu_ClearBufferRegs(struct DmaDevice* dev) {
  * @dev: pointer to the DMA device structure
  * @arg: argument specifying additional command or data (unused in this function)
  *
- * This function unmaps the write and read buffer memory previously mapped for NVIDIA GPU,
- * using the NVIDIA Peer-to-Peer (P2P) DMA API. It iterates over the write and read buffers,
- * unmaps each using nvidia_p2p_dma_unmap_pages, and releases the pages with nvidia_p2p_put_pages.
- * Finally, it resets the buffers' count and disables a specific hardware functionality
- * by writing to a register.
+ * This function disables the GpuAsyncCore engines and clears the buffer address
+ * registers (Gpu_ClearBufferRegs), then unmaps the write and read buffers with
+ * nvidia_p2p_dma_unmap_pages. The pages stay pinned until the NVIDIA driver invokes
+ * the Gpu_FreeNvidia callback. Only the process that registered the buffers may call it.
  *
- * Return: Always returns 0 indicating success.
+ * Return: 0 on success, -EBUSY if the caller does not own the GpuAsyncCore state.
  */
 int32_t Gpu_RemNvidia(struct DmaDevice *dev, uint64_t arg) {
    uint32_t x;
@@ -489,6 +494,7 @@ int32_t Gpu_RemNvidia(struct DmaDevice *dev, uint64_t arg) {
 
    struct GpuData *data;
    struct GpuBuffer *buffer;
+   uint32_t wrCount, rdCount;
 
    // Retrieve the GPU specific data from the DMA device
    data = (struct GpuData *)dev->utilData;
@@ -503,11 +509,15 @@ int32_t Gpu_RemNvidia(struct DmaDevice *dev, uint64_t arg) {
       return -EBUSY;
    }
 
+   // Snapshot the counts: Gpu_ClearBufferRegs resets them and the unmap loops below need them
+   wrCount = data->writeBuffers.count;
+   rdCount = data->readBuffers.count;
+
    // Clear out FPGA state, disable DMAs
    Gpu_ClearBufferRegs(dev);
 
    // Unmap write pages
-   for (x = 0; x < data->writeBuffers.count; x++) {
+   for (x = 0; x < wrCount; x++) {
       buffer = &(data->writeBuffers.list[x]);
 
       ret = nvidia_p2p_dma_unmap_pages(dev->pcidev, buffer->pageTable, buffer->dmaMapping);
@@ -517,7 +527,7 @@ int32_t Gpu_RemNvidia(struct DmaDevice *dev, uint64_t arg) {
    }
 
    // Unmap read pages
-   for (x = 0; x < data->readBuffers.count; x++) {
+   for (x = 0; x < rdCount; x++) {
       buffer = &(data->readBuffers.list[x]);
 
       ret = nvidia_p2p_dma_unmap_pages(dev->pcidev, buffer->pageTable, buffer->dmaMapping);
@@ -533,9 +543,9 @@ int32_t Gpu_RemNvidia(struct DmaDevice *dev, uint64_t arg) {
  * Gpu_FreeNvidia - Release NVIDIA GPU resources.
  * @data: Pointer to the device-specific data
  *
- * This is called for each buffer by the unpin callback, and frees the page table.
- * Pages are unmapped by explicit calls to Gpu_RemNvidia, or automatically when the
- * device fd is closed/removed.
+ * This is called for each buffer by the NVIDIA unpin callback, and frees the page table.
+ * DMA mappings are released only by an explicit GPU_Rem_Nvidia_Memory ioctl (Gpu_RemNvidia);
+ * the driver does not unmap them when the device fd is closed or the device is removed.
  */
 void Gpu_FreeNvidia(void *data) {
    int r;
@@ -718,7 +728,7 @@ void Gpu_Show(struct seq_file *s, struct DmaDevice *dev) {
       seq_printf(s, "AXI Write Timeout Count : %u\n", readGpuAsyncReg(data->base, &GpuAsyncReg_AxiWriteTimeoutCnt));
    if (data->version >= 3) {  // Added in V3
       seq_printf(s, "      Min Write Buffers : %u\n", readGpuAsyncReg(data->base, &GpuAsyncReg_MinWriteBuffer));
-      seq_printf(s, "       Min Read Buffers : %u\n", readGpuAsyncReg(data->base, &GpuAsyncReg_MinReadBuffer));
+      seq_printf(s, "       Max Read Buffers : %u\n", readGpuAsyncReg(data->base, &GpuAsyncReg_MaxReadBuffer));
    }
    seq_printf(s, "   AXI Read Error Count : %u\n", readGpuAsyncReg(data->base, &GpuAsyncReg_AxiReadErrorCnt));
    seq_printf(s, "         Owning Process : %llu\n", (u64)atomic64_read(&data->tgid));

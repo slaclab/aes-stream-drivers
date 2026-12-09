@@ -193,7 +193,7 @@ inline void AxisG2_WriteTx(struct DmaBuffer *buff, __iomem struct AxisG2Reg *reg
 
       // Buffer index and handle for 128-bit descriptor
       rdData[2] = buff->index & 0x0FFFFFFF;
-      rdData[2] |= (buff->buffHandle << 24) & 0xF0000000;  // Addr bits[31:28]
+      rdData[2] |= (buff->buffHandle << 24) & 0xF0000000;  // Addr bits[7:4] into word bits[31:28]
       rdData[3]  = (buff->buffHandle >>  8) & 0xFFFFFFFF;  // Addr bits[39:8]
 
       // Write to FIFO registers for 128-bit descriptor
@@ -436,6 +436,16 @@ int AxisG2_Init(struct DmaDevice *dev) {
 
    // Determine operation mode (64-bit or 128-bit) based on hardware version
    hwData->desc128En = ((readl(&(reg->enableVer)) & 0x10000) != 0);
+
+   // Refuse 64-bit descriptor firmware. AxisG2_Enable leaves wqEnable clear in
+   // that mode and AxisG2_Irq only queues work when wqEnable is set, so the
+   // rings would never be processed after the first interrupt.
+   if (!hwData->desc128En) {
+      dev_err(dev->device, "Init: 64-bit descriptor firmware is not supported by this driver.\n");
+      kfree(hwData);
+      dev->hwData = NULL;
+      return -ENODEV;
+   }
 
    // Determine version
    dev->version = (readl(&(reg->enableVer)) >> 24) & 0xFF;

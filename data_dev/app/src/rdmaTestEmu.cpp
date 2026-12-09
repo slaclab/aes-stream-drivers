@@ -10,7 +10,7 @@
  *       cudaMalloc                -> gpuEmuAllocBuf (stub miscdevice + mmap)
  *       cudaMemcpyAsync           -> std::memcpy
  *       cuStreamWaitValue32 GEQ 1 -> std::atomic<uint32_t>::load(acquire)
- *                                    + __builtin_ia32_pause + 10s deadline
+ *                                    + cpuRelax() + 10s deadline
  *
  *    Closes the FPGA -> GPU -> FPGA path byte-exactly through the
  *    datadev_emulator + nvidia_p2p_stub stack with no real GPU and no
@@ -288,6 +288,17 @@ static void gpuEmuFreeBuf(void *va, size_t size) {
  * (see runSimpleLoop's emu_wait_value32_with_deadline calls).
  * -------------------------------------------------------------------------*/
 
+/* Spin-wait hint for the polling loops below: PAUSE on x86, YIELD on
+ * aarch64, nothing elsewhere. __builtin_ia32_pause() is x86-only and broke
+ * the build of every app on other hosts. */
+static inline void cpuRelax(void) {
+#if defined(__x86_64__) || defined(__i386__)
+   __builtin_ia32_pause();
+#elif defined(__aarch64__)
+   asm volatile("yield" ::: "memory");
+#endif
+}
+
 static uint32_t emu_wait_value32_with_deadline(
       volatile uint32_t *addr, uint32_t target,
       std::chrono::seconds budget, const char *tag, uint32_t buf) {
@@ -298,7 +309,7 @@ static uint32_t emu_wait_value32_with_deadline(
    for (;;) {
       uint32_t v = a->load(std::memory_order_acquire);
       if (v >= target) return v;
-      __builtin_ia32_pause();
+      cpuRelax();
       if ((++spins & 0x3FF) == 0) {
          auto now = std::chrono::steady_clock::now();
          if (now - start >= budget) {
@@ -382,7 +393,8 @@ static void runSimpleLoop(GpuAsyncCoreRegs &regs, int fd, int bufCnt,
    }
 
    /* Set max FPGA->GPU write size before re-enabling direction bits.
-    * Per rdmaTest.cu convention: RemoteWriteMaxSize holds the PAYLOAD
+    * The driver (Gpu_AddNvidia) programs RemoteWriteMaxSize as each
+    * buffer is registered; this test then overrides it with the PAYLOAD
     * size (what the emulator writes as hdr.size and the number of PRBS
     * bytes it fills at kva + dmaHeaderSize). Buffer total = payload +
     * dmaHeaderSize. bufSize is the 64KB-multiple buffer allocation,
@@ -500,7 +512,7 @@ static void runSimpleLoop(GpuAsyncCoreRegs &regs, int fd, int bufCnt,
       rxN = regs.rxFrameCount();
       txN = regs.txFrameCount();
       if (rxN == expected && txN == expected) break;
-      __builtin_ia32_pause();
+      cpuRelax();
    } while (std::chrono::steady_clock::now() < deadline);
    if (rxN != expected || txN != expected) {
       fprintf(stderr,
@@ -697,12 +709,8 @@ int main(int argc, char **argv) {
    }
 
    /* Minimum-version gate (V4 register layout or newer; the emulator now
-    * reports V5). gpuGetGpuAsyncVersion's return type is uint32_t for ABI
-    * reasons (see include/GpuAsync.h), so a -1 ioctl error becomes
-    * 0xFFFFFFFFu. A naive `(uint32_t)ver < 4` check would be vacuously false
-    * and let the test proceed against a driver that never reported a
-    * version. Cast to int32_t and reject negatives explicitly before the
-    * version comparison. */
+    * reports V5). gpuGetGpuAsyncVersion returns ssize_t and -1 on ioctl
+    * failure, so reject negatives before the unsigned version compare. */
    int32_t ver = static_cast<int32_t>(gpuGetGpuAsyncVersion(fd));
    if (ver < 0) {
       fprintf(stderr,

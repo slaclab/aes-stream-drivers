@@ -64,7 +64,7 @@ int32_t AxiVersion_Get(struct DmaDevice *dev, __iomem void *base, uint64_t arg) 
  *
  * This function reads the AXI version information from the hardware registers
  * and populates the provided AxiVersion structure with the firmware version,
- * scratch pad, up time count, feature descriptor value, user-defined values,
+ * scratch pad, up time count, DS2411 serial number (fdValue), user-defined values,
  * device ID, git hash, device DNA value, and build string.
  */
 void AxiVersion_Read(struct DmaDevice *dev, __iomem void * base, struct AxiVersion *aVer) {
@@ -76,7 +76,7 @@ void AxiVersion_Read(struct DmaDevice *dev, __iomem void * base, struct AxiVersi
    aVer->scratchPad      = readl(&(reg->scratchPad));
    aVer->upTimeCount     = readl(&(reg->upTimeCount));
 
-   // Read feature descriptor values
+   // Read the DS2411 silicon serial number (fdValue)
    for (x = 0; x < 2; x++) {
       ((uint32_t *)aVer->fdValue)[x] = readl(&(reg->fdValue[x]));
    }

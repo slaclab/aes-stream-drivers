@@ -15,8 +15,12 @@
 # contained in the LICENSE.txt file.
 # -----------------------------------------------------------------------------
 # Runs INSIDE the QEMU VM (as root) once the host project directory has
-# been mounted at /mnt/host via 9p/virtfs. Invoked by cloud-init runcmd
-# from run_local_ci.sh when ENABLE_GPU=1 is exported.
+# been mounted at /mnt/host via 9p/virtfs. NOT invoked by run_local_ci.sh:
+# its cloud-init runcmd always runs tests/vm_inside.sh against a CPU-only
+# datadev.ko, which would fail the GpuAsyncCore version check below. Run
+# this script by hand inside the guest after building datadev on the host
+# with NVIDIA_DRIVERS=$HOST/emulator/gpu_stub. The maintained local GPU
+# coverage is the KVM harness under scripts/ci-local (run_cell.sh --phase gpu).
 #
 # Parallel to tests/vm_inside.sh but inserts nvidia_p2p_stub between the
 # emulator and datadev, and exports GPU_ENABLED=1 so run_tests.sh runs

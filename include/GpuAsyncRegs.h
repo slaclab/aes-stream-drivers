@@ -103,12 +103,16 @@ GPU_ASYNC_DEF_REG(AxiWriteTimeoutCnt, 0x34, 0, 0xFFFFFFFF);
 GPU_ASYNC_DEF_REG(AxisDeMuxSelect, 0x38, 0, 0x1);
 
 GPU_ASYNC_DEF_REG(MinWriteBuffer, 0x3C, 0, 0xFFFFFFFF);
-GPU_ASYNC_DEF_REG(MinReadBuffer,  0x40, 0, 0xFFFFFFFF);
+// Register 0x40 tracks the maximum read buffer count since axi-pcie-core c05eb9f06b
+// (2026-03-06, V4 era, no version bump); older firmware tracked the minimum.
+GPU_ASYNC_DEF_REG(MaxReadBuffer,  0x40, 0, 0xFFFFFFFF);
 
-// V4 Configuration
-GPU_ASYNC_DEF_REG(TotLatencyV4, 0x48, 0, 0xFFFFFFFF);
-GPU_ASYNC_DEF_REG(GpuLatencyV4, 0x50, 0, 0xFFFFFFFF);
-GPU_ASYNC_DEF_REG(WrLatencyV4,  0x58, 0, 0xFFFFFFFF);
+// V4 Configuration. Early V4 bitstreams (before axi-pcie-core b8c42268c6, 2026-03-20)
+// placed these at 0x48/0x50/0x58 and had no RdLatency register.
+GPU_ASYNC_DEF_REG(TotLatencyV4, 0xC0, 0, 0xFFFFFFFF);
+GPU_ASYNC_DEF_REG(GpuLatencyV4, 0xD0, 0, 0xFFFFFFFF);
+GPU_ASYNC_DEF_REG(WrLatencyV4,  0xE0, 0, 0xFFFFFFFF);
+GPU_ASYNC_DEF_REG(RdLatencyV4,  0xF0, 0, 0xFFFFFFFF);
 
 GPU_ASYNC_DEF_REG(RemoteWriteMaxSizeV4, 0x60, 0, 0xFFFFFFFF);
 

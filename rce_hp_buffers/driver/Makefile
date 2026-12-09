@@ -14,7 +14,14 @@ NAME := rce_hp
 HOME := $(shell dirname $(realpath $(lastword $(MAKEFILE_LIST))))
 COMP ?= arm-xilinx-linux-gnueabi-
 ARCH ?= arm
-KDIR ?= /sdf/group/faders/tools/xilinx/rce_linux_kernel/linux-xlnx
+# The RCE modules require Linux 5.0 or newer (minimum raised in the 8.0.0
+# release). KDIR must point at a 5.x or newer linux-xlnx source tree; the
+# shared SLAC trees under /sdf/group/faders/tools/xilinx/rce_linux_kernel
+# are all 4.x and are no longer supported.
+KDIR ?=
+ifeq ($(strip $(KDIR)),)
+$(error KDIR is not set: point it at a Linux 5.0 or newer linux-xlnx source tree)
+endif
 KVER := $(shell make -C $(KDIR) -s kernelversion).arm
 SRCS := $(wildcard src/*.c)
 OBJS := $(patsubst %.c,%.o,$(SRCS))

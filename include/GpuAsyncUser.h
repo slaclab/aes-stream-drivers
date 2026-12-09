@@ -198,8 +198,8 @@ public:
       return readReg(GpuAsyncReg_MinWriteBuffer);
    }
 
-   inline uint32_t minReadBuffer() const {
-      return readReg(GpuAsyncReg_MinReadBuffer);
+   inline uint32_t maxReadBuffer() const {
+      return readReg(GpuAsyncReg_MaxReadBuffer);
    }
 
    /**

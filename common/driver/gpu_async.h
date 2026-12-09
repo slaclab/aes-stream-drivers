@@ -64,7 +64,7 @@ static_assert(GPU_BOUND_SIZE == GPU_RDMA_BUFFER_ALIGN,
 /**
  * struct GpuBuffer - Represents a single GPU buffer
  * @write: Write flag indicating the buffer's usage
- * @address: Physical address of the buffer in memory
+ * @address: GPU virtual address of the region, as registered by user space
  * @size: Size of the buffer in bytes
  * @pageTable: Pointer to the NVIDIA-specific page table
  * @dmaMapping: Pointer to the DMA mapping structure for this buffer
@@ -97,10 +97,12 @@ struct GpuBuffers {
 
 /**
  * struct GpuData - High-level structure representing GPU-related data
- * @base: Base pointer to the GPU data in memory
+ * @base: Base pointer to the GpuAsyncCore registers within BAR0
+ * @offset: GpuAsyncCore offset within BAR0
+ * @version: GpuAsyncCore version register value
+ * @maxBuffers: Firmware MaxBuffers register value
  * @disabled: Bool indicating we cleared FPGA state (a hack for V4)
- * @bufferDataCount: Index of next free entry in bufferData
- * @bufferData: Slab of memory for per-buffer private data. Total size is MaxReadBuffs + MaxWriteBuffs
+ * @tgid: TGID of the owning process, or 0 when unowned
  * @writeBuffers: GpuBuffers structure for write operations
  * @readBuffers: GpuBuffers structure for read operations
  *

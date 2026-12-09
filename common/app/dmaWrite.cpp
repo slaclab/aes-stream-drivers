@@ -167,8 +167,10 @@ int main(int argc, char **argv) {
 
       // Wait for socket or file descriptor to be ready for writing
       ret = select(s + 1, NULL, &fds, NULL, &timeout);
-      if (ret <= 0) {
+      if (ret < 0) {
          perror("select");
+      } else if (ret == 0) {
+         printf("Write timeout\n");
       } else {
          // If using DMA, get next buffer index
          if (args.idxEn) {
