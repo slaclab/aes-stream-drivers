@@ -96,7 +96,7 @@ size_t dmaAllocBuffers(struct DmaDevice *dev, struct DmaBufferList *list,
       sl  = x / BUFFERS_PER_LIST;
       sli = x % BUFFERS_PER_LIST;
       if ((buff = (struct DmaBuffer *)kzalloc(sizeof(struct DmaBuffer), GFP_KERNEL)) == NULL) {
-         dev_err(dev->device, "dmaAllocBuffers: Failed to create buffer structure index %ui. Unloading.\n", x);
+         dev_err(dev->device, "dmaAllocBuffers: Failed to create buffer structure index %u. Unloading.\n", x);
          goto cleanup_buffers;
       }
 
