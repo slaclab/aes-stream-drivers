@@ -87,7 +87,7 @@ struct emu_dma_engine {
    struct emu_irq  *irq;   /* legacy INTx delivery (always populated) */
    struct emu_msi  *msi;   /* MSI/MSI-X delivery (NULL in INTx mode)  */
 
-   /* Register base (bar->virt + EMU_AGEN2_OFF) */
+   /* Register base (bar->uc_virt + EMU_AGEN2_OFF, accessed with ioread32/iowrite32) */
    void *reg_base;
 
    /* Ring buffer addresses (captured from driver writes to BAR0) */
