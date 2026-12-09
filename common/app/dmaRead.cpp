@@ -211,6 +211,11 @@ int main(int argc, char **argv) {
          if (args.count != -1 && args.count - count < (int64_t)want)
             want = (args.count - count > 0) ? (uint32_t)(args.count - count) : 1;
          ret = dmaReadBulkIndex(s, want, rets, indexes, flags, errors, dests);
+         // A failed read() leaves rets[] zeroed; surface it the way the pointer path does
+         if (ret < 0) {
+            rets[0] = int32_t(ret);
+            errors[0] = 0;
+         }
       } else {
          ret = dmaRead(s, rxData, maxSize, &rxFlags, &rxError, &rxDest);
          rets[0] = int32_t(ret);
