@@ -420,13 +420,15 @@ static void runSimpleLoop(GpuAsyncCoreRegs &regs, int fd, int bufCnt,
        * so the entire 16-byte header has happens-before publication.   */
       std::memcpy(&hdr, rxBuffs[curBuff], sizeof(hdr));
 
-      /* Bound-check hdr.size before the memcpy. The kernel side already
-       * clamps at gpu_engine.c:245-246, but defense-in-depth keeps a
-       * corrupted/spoofed doorbell from turning into an OOB memcpy on
-       * the userspace side. */
-      if (hdr.size > bufSize - dmaHeaderSize) {
+      /* The emulator fills exactly RemoteWriteMaxSize bytes, which this
+       * function programmed as bufSize - dmaHeaderSize, so require equality
+       * before the memcpy: an upper bound alone let the sweep pass while a
+       * fixed 64 KiB clamp in the emulator kept every larger payload from
+       * being transferred, and the check still keeps a corrupted doorbell
+       * from turning into an OOB memcpy on the userspace side. */
+      if (hdr.size != bufSize - dmaHeaderSize) {
          fprintf(stderr,
-            "rdmaTestEmu: hdr.size=%u exceeds buffer-capacity=%u\n",
+            "rdmaTestEmu: hdr.size=%u, expected the programmed payload %u\n",
             hdr.size, bufSize - dmaHeaderSize);
          std::exit(1);
       }

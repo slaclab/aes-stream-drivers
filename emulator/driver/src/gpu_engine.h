@@ -119,7 +119,7 @@ void emu_gpu_destroy(struct emu_gpu_engine *eng);
  * address registers map to kernel virtual addresses.  The definition
  * is provided by nvidia_p2p_stub; a __weak fallback returning NULL
  * allows the engine to load but take no real work. */
-extern void *emu_gpu_addr_lookup(u64 fake_dma);
+extern void *emu_gpu_addr_lookup(u64 fake_dma, size_t *size);
 
 /* Drop the stub-module pin held by the poll thread's lazy symbol_get.
  * Called from emu_main.c:emu_on_stub_empty (drain callback) and as a
