@@ -57,8 +57,8 @@
 #define EMU_REG_MAXSIZE       0x0028
 #define EMU_REG_ONLINE        0x002C
 #define EMU_REG_ADDRWIDTH     0x0038
-#define EMU_REG_READFIFOA     0x0040  /* TX: flags | chan | dest        */
-#define EMU_REG_READFIFOB     0x0044  /* TX: size (detection register)  */
+#define EMU_REG_READFIFOA     0x0040  /* TX: flags | chan | dest (detection register, written last) */
+#define EMU_REG_READFIFOB     0x0044  /* TX: size                       */
 #define EMU_REG_WRITEFIFOA    0x0048  /* Free: index | addr_lo bits     */
 #define EMU_REG_INTACKENA     0x004C
 #define EMU_REG_HWWRINDEX     0x0054
