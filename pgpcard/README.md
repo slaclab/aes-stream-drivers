@@ -235,7 +235,7 @@ pgpcard: Remove: Driver is unloaded.
 
 **Why this step is the one we care about.** While pgpcard was out of the tree,
 `struct hardware_functions` gained an `irqEnable` member, and
-`common/driver/dma_common.c:423` calls it during teardown while checking only
+`common/driver/dma_common.c:426-427` (`Dma_Clean()`) calls it during teardown while checking only
 that `hwFunc` is non-NULL, not the member itself:
 
 ```c
