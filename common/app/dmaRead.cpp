@@ -274,6 +274,7 @@ int main(int argc, char **argv) {
    delete [] errors;
    delete [] flags;
    delete [] dests;
+   delete [] rets;
 
    if (args.idxEn) {
       dmaUnMapDma(s, dmaBuffers);

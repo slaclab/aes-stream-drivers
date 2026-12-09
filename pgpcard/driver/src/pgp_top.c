@@ -108,7 +108,7 @@ int PgpCard_Probe(struct pci_dev *pcidev, const struct pci_device_id *dev_id) {
       case PCI_DEVICE_ID_GEN2: hfunc = &(PgpCardG2_functions); break;
       case PCI_DEVICE_ID_GEN3: hfunc = &(PgpCardG3_functions); break;
       default:
-         pr_warn("%s: Probe: Unkown device.\n", MOD_NAME);
+         pr_warn("%s: Probe: Unknown device.\n", MOD_NAME);
          return (-1);
          break;
    }
