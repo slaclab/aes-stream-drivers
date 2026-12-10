@@ -35,7 +35,7 @@ breathe_projects = {
 }
 breathe_default_project = 'aes-stream-drivers'
 # Most headers are plain C (no extern "C", no C++ features) and Doxyfile sets
-# EXTENSION_MAPPING = h=C / OPTIMIZE_OUTPUT_FOR_C=YES. docs/reference/*.rst
+# OPTIMIZE_OUTPUT_FOR_C=YES. docs/reference/*.rst
 # references them exclusively as :c:func:/:c:type:/:c:macro:, so map .h files
 # to the C domain; mapping to cpp would register the entities in the C++ domain
 # and silently break every :c:func: cross-reference.
