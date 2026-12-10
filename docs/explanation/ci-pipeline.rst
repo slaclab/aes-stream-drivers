@@ -235,7 +235,7 @@ lifecycle coverage comes from the CPU phase (``test-cpu.sh``):
      - GPU DMA loopback
      - ``rdmaTestEmu`` sweep + 10k-frame soak + ``dmaGpuToggleTest``
        (enable-toggle and max-buffers 4→2 mid-stream), all through the
-       emulator's GPU Async V4 engine
+       emulator's GPU Async V5 engine
    * - 5
      - GPU DKMS (smoke)
      - Same ``dkms ldtarball`` / ``dkms status`` / ``dkms remove`` smoke
@@ -266,7 +266,7 @@ The emulator provides:
   ``memcpy``-loops the payload into an RX buffer, and writes RX completion
   descriptors to the write ring
 - **PRBS generator** for data integrity seeding
-- **GPU Async V4** register interface for GPU DMA testing
+- **GPU Async V5** register interface for GPU DMA testing
 - **Virtual IRQ** (``virq``) for interrupt-driven processing
 
 The emulator is hard-wired to 128-bit descriptor mode
