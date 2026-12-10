@@ -281,9 +281,11 @@ large_frame_cycle() {
       return
    fi
 
-   # Last RxCount stats line; dest 0 is the first (only) column.
+   # Largest RxCount sample; dest 0 is the only column. timeout kills dmaLoopTest
+   # while its stdout is block-buffered, so the last line of the capture can be
+   # cut short (same idiom as test_data_integrity.sh).
    local rx_count
-   rx_count=$(grep -E '^RxCount:' "$out" | tail -1 | awk '{print $2}' || true)
+   rx_count=$(awk -F: '/^RxCount:/ { gsub(/[^0-9]/, "", $2); if ($2 != "" && (max == "" || $2 + 0 > max + 0)) max = $2 } END { if (max != "") print max }' "$out")
    if [ -n "$rx_count" ] && [ "$rx_count" -gt 0 ] 2>/dev/null; then
       echo "PASS: large-frame loopback size=$LARGE_FRAME cfgSize=$LARGE_SIZE (RxCount=$rx_count)"
    else
