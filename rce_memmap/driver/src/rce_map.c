@@ -130,12 +130,12 @@ int Map_Init(void) {
    // Not write-combined: each register access must reach the bus as a single 32-bit transfer
    dev.maps->base = ioremap(dev.maps->addr, MAP_SIZE);
    if (!dev.maps->base) {
-      printk(KERN_ERR MOD_NAME " Init: Could not map memory addr %p with size 0x%x.\n", (void *)dev.maps->addr, MAP_SIZE);
+      printk(KERN_ERR MOD_NAME " Init: Could not map memory addr 0x%08x with size 0x%x.\n", dev.maps->addr, MAP_SIZE);
       kfree(dev.maps);
       dev.maps = NULL;
       goto err_cdev;
    }
-   printk(KERN_INFO MOD_NAME " Init: Mapped addr %p with size 0x%x to %p.\n", (void *)dev.maps->addr, MAP_SIZE, (void *)dev.maps->base);
+   printk(KERN_INFO MOD_NAME " Init: Mapped addr 0x%08x with size 0x%x to %p.\n", dev.maps->addr, MAP_SIZE, (void *)dev.maps->base);
 
    // Hold memory region
 //   if ( request_mem_region(dev.maps->addr, MAP_SIZE, dev.devName) == NULL ) {
@@ -212,7 +212,7 @@ uint8_t * Map_Find(uint32_t addr) {
    cur = dev.maps;
 
    if ( (addr < cfgMinAddr) || (addr > cfgMaxAddr) ) {
-      printk(KERN_ERR MOD_NAME " Map_Find: Invalid address %p. Allowed range %p - %p\n", (void *)addr, (void *)cfgMinAddr, (void*)cfgMaxAddr);
+      printk(KERN_ERR MOD_NAME " Map_Find: Invalid address 0x%08x. Allowed range 0x%08x - 0x%08x\n", addr, cfgMinAddr, cfgMaxAddr);
       return (NULL);
    }
 
@@ -238,11 +238,11 @@ uint8_t * Map_Find(uint32_t addr) {
          // Map space (not write-combined)
          new->base = ioremap(new->addr, MAP_SIZE);
          if (!new->base) {
-            printk(KERN_ERR MOD_NAME " Map_Find: Could not map memory addr %p (%p) with size 0x%x.\n", (void *)new->addr, (void*)addr, MAP_SIZE);
+            printk(KERN_ERR MOD_NAME " Map_Find: Could not map memory addr 0x%08x (0x%08x) with size 0x%x.\n", new->addr, addr, MAP_SIZE);
             kfree(new);
             return (NULL);
          }
-         printk(KERN_INFO MOD_NAME " Map_Find: Mapped addr %p with size 0x%x to %p.\n", (void *)new->addr, MAP_SIZE, (void *)new->base);
+         printk(KERN_INFO MOD_NAME " Map_Find: Mapped addr 0x%08x with size 0x%x to %p.\n", new->addr, MAP_SIZE, (void *)new->base);
 
          // Hold memory region
 //         if ( request_mem_region(new->addr, MAP_SIZE, dev.devName) == NULL ) {
