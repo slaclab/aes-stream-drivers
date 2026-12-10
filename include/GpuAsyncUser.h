@@ -60,7 +60,7 @@ public:
     * @brief Read register at a specific offset, instead of using the GpuAsyncRegister struct
     */
    inline uint32_t readReg(uint32_t offset) const {
-      return *(uint32_t*)(regs_ + offset);
+      return *(volatile uint32_t*)(regs_ + offset);
    }
 
    inline void writeReg(const GpuAsyncRegister& reg, uint32_t value) {
@@ -68,7 +68,7 @@ public:
    }
 
    inline void writeReg(uint32_t offset, uint32_t value) {
-      *(uint32_t*)(regs_ + offset) = value;
+      *(volatile uint32_t*)(regs_ + offset) = value;
    }
 
    /**
