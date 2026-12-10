@@ -297,14 +297,15 @@ static int __init emu_init(void)
 
    /* Step 6b: Initialize and start the GPU-async half-FSM engine.
     * Must start BEFORE pci_host_create for the same reason dma_start
-    * does: the datadev driver's probe immediately writes writeEnable=1
-    * on V4 devices (gpu_async.c Gpu_SetWriteEn), and the gpu poll
-    * thread must already be ticking when that happens or the first
-    * round of doorbells silently drops.
+    * does: once the datadev driver has probed, user space can register
+    * buffers and arm the free-list doorbells at any time, and the gpu
+    * poll thread must already be ticking by then or the first round of
+    * doorbells silently drops. (The probe itself only reads GpuAsyncCore
+    * registers in Gpu_Init; writeEnable is set later by gpuEnableTx.)
     *
-    * Also propagate the resolved PRBS seed into both rx/tx sequence
-    * counters so the generator (RX) and verifier (TX) share the same
-    * starting point across every CI run. */
+    * Also seed the RX PRBS generator with the resolved seed so every CI
+    * run starts from the same sequence. There is no TX-side counter: the
+    * verifier reads the sequence number out of each frame header. */
    ret = emu_gpu_init(&emu_gpu, &emu_bar);
    if (ret) {
       pr_err("%s: GPU engine init failed (%d)\n", EMU_MOD_NAME, ret);

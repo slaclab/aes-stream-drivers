@@ -548,7 +548,7 @@ static void showHelp() {
     printf("  -s SIZE      : Transfer size\n");
     printf("  -b BUFFS     : Number of buffers to round-robin with\n");
     printf("  -f FILE      : Dump the first event received to this file\n");
-    printf("  -x NUM       : Dump the first NUM bytes of the payload to stdout\n");
+    printf("  -x NUM       : Dump the first NUM bytes of the frame (header plus payload) to stdout\n");
     printf("  -c CNT       : Number of events to receive before exiting\n");
     printf("  -l           : Enable loopback mode: FPGA -> GPU -> FPGA transactions\n"
         "  -T SECS      : Warn if no event arrives within SECS, and keep waiting (default 10,\n"

@@ -72,8 +72,11 @@ static addr_lookup_fn_t addr_lookup_fn;
 
 static DEFINE_RATELIMIT_STATE(emu_gpu_rl, HZ, 10);
 
-/* Overridden by nvidia_p2p_stub.  Weak so the emulator loads
- * stand-alone; when the lookup is unresolved, rx/tx ticks no-op. */
+/* Overridden by nvidia_p2p_stub, which is a hard load-time dependency
+ * (emu_init resolves emu_gpu_register_drain_cb eagerly). The __weak
+ * fallback only keeps the symbol defined until the lazy symbol_get in
+ * emu_gpu_do_addr_lookup binds the stub's version; while it is
+ * unresolved, rx/tx ticks no-op. */
 __weak void *emu_gpu_addr_lookup(u64 fake_dma)
 {
    (void)fake_dma;

@@ -90,7 +90,8 @@ struct emu_gpu_addr_entry {
 void *emu_gpu_addr_lookup(u64 fake_dma);
 
 /* Register the drain callback invoked when the address table transitions
- * to empty. Called once by emulator during emu_gpu_init. The callback runs in process context (after synchronize_rcu) and must call
+ * to empty. Called once by the emulator from emu_init, after emu_gpu_start.
+ * The callback runs in process context (after synchronize_rcu) and must call
  * symbol_put(emu_gpu_addr_lookup) to release the pin. Only one callback
  * may be registered at a time; returns -EBUSY if a callback is already
  * registered. */

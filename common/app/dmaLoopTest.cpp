@@ -288,7 +288,14 @@ void *runRead(void *t) {
          rxFuser = axisGetFuser(rxFlags);
          rxLuser = axisGetLuser(rxFlags);
 
-         if ( ret != 0 ) {
+         // dmaRead returns -1 when the frame did not fit in maxSize (or read()
+         // failed); that is not a frame, so do not hand it to the PRBS checker
+         if ( ret < 0 ) {
+            printf("Read Error. Dest=%i, Ret=%li\n", rxData->dest, ret);
+            break;
+         }
+
+         if ( ret > 0 ) {
             //  data
             if ( (rxData->prbEn) && (!prbs.processData(data, ret)) ) {
                rxData->prbErr++;
@@ -350,6 +357,11 @@ int main(int argc, char **argv) {
 
    memcpy(&args, &DefArgs, sizeof(struct PrgArgs));
    argp_parse(&argp, argc, argv, 0, 0, &args);
+
+   // Line-buffer stdout so a timeout-killed run (the test scripts redirect it to
+   // a file and SIGTERM the process) keeps every completed stats line and
+   // mismatch report instead of losing the block still in the stdio buffer
+   setvbuf(stdout, NULL, _IOLBF, 0);
 
    // Generating endpoints
    dCount = 0;
