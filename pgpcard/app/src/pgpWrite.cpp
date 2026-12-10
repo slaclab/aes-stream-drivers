@@ -90,6 +90,7 @@ int main(int argc, char **argv) {
    uint32_t      dmaCount;
    int32_t       dmaIndex;
    bool          prbValid;
+   int           rc = 0;
 
    struct timeval timeout;
    struct PgpInfo info;
@@ -156,6 +157,15 @@ int main(int argc, char **argv) {
             ret = dmaWrite(s, txData, args.size, 0, pgpSetDest(args.lane, args.vc));
          }
 
+         // The driver rejects a size that is not a multiple of 4 or a destination
+         // outside the mask with -1; retrying the same write never succeeds
+         if (ret < 0) {
+            printf("Write error, ret=%i, size=%u, lane=%i, vc=%i\n", ret, args.size, args.lane, args.vc);
+            if (args.idxEn) dmaRetIndex(s, dmaIndex);
+            rc = 1;
+            break;
+         }
+
          if (ret > 0) {
             prbValid = false;
             count++;
@@ -171,6 +181,6 @@ int main(int argc, char **argv) {
    }
 
    close(s);
-   return(0);
+   return(rc);
 }
 
