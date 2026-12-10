@@ -440,7 +440,7 @@ For dmesg-only signals (build_version, prbs seed, BAR0 init, etc.), you
 
 ## Cell exit-code legend
 
-`run_cell.sh` exit codes (from `scripts/ci-local/run_cell.sh:34-53`):
+`run_cell.sh` exit codes (from the `Exit codes:` comment at `scripts/ci-local/run_cell.sh:62-66`):
 
 | Exit | Meaning |
 |------|---------|
@@ -453,8 +453,9 @@ For dmesg-only signals (build_version, prbs seed, BAR0 init, etc.), you
 
 `run_ci_parity.sh` aggregates these with offsets (exit 20-25 = provision
 stage, 30 = hang reproduced, 31 = hang_repro.sh could not run, 40+ = CPU
-matrix cell failure, 50+ = GPU matrix cell failure). See
-`scripts/run_ci_parity.sh:31-45` for the full table.
+matrix cell failure, 50+ = GPU matrix cell failure, 60+ = PGP matrix cell
+failure). See the `Exit codes:` comment at `scripts/run_ci_parity.sh:46-57` for
+the full table.
 
 ## Interpreting common failures
 
@@ -502,8 +503,11 @@ Ad-hoc scripts you write should default to `--pid=host` if they touch
 bash scripts/run_ci_parity.sh --no-hang-repro --matrix
 ```
 
-Runs the full CPU + GPU matrix (Ubuntu 24.04, Ubuntu 22.04, Rocky 9,
-Debian experimental) in both build-only and load-test modes. Takes
+Runs the full CPU + GPU matrix: Ubuntu 24.04 in both build-only and
+load-test mode, plus Ubuntu 22.04, Rocky 9, Debian experimental and Fedora
+rawhide in the modes listed in `CPU_CELLS` / `GPU_CELLS` of `run_matrix.sh`
+(load-test only for the CPU phase; 22.04 and Rocky 9 are build-only for the
+GPU phase). Takes
 ~20-30 minutes. Use this **before finalizing a phase or PR**, not during
 iteration — single-cell runs are the fast path.
 

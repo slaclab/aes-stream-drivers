@@ -44,10 +44,10 @@ clean:
 
 # Compile Generic Sources
 $(OBJ)/%.o: $(LIB_DIR)/%.cpp $(LIB_DIR)/%.h
-	@test -d $(OBJ) || mkdir $(OBJ)
+	@mkdir -p $(OBJ)
 	@echo "Compiling $@"; $(CC) -c $(CFLAGS) $(CFLAGS32) $(DEF) -o $@ $<
 
 $(BIN)/%: $(SRC_DIR)/%.cpp $(LIB) 
-	@test -d $(BIN) || mkdir $(BIN)
+	@mkdir -p $(BIN)
 	@echo "Compiling $@"; $(CC) $(CFLAGS) $(CFLAGS32) $(DEF) $(OBJ)/* -o $@ $< $(LFLAGS)
 

@@ -61,8 +61,8 @@ the files are under ``common/driver/``.
    ``BUFF_STREAM`` buffers are allocated with ``dma_alloc_noncoherent`` and released with
    ``dma_free_noncoherent``. Older kernels use ``kmalloc`` + ``dma_map_single`` instead.
 
-``>= KERNEL_VERSION(5, 15, 0)``: ``rce_stream/driver/src/rce_top.c``
-   The RCE driver includes ``<linux/dma-map-ops.h>`` for the DMA ops declarations it uses.
+``>= KERNEL_VERSION(5, 10, 0)``: ``rce_stream/driver/src/rce_top.c``, ``Yocto/recipes-kernel/axistreamdma/files/axistreamdma.c``
+   The RCE drivers include ``<linux/dma-map-ops.h>`` for ``set_dma_ops()``, which moved there when ``<linux/dma-mapping.h>`` was split in 5.10.
 
 ``>= KERNEL_VERSION(5, 17, 0)`` or RHEL 9.1: ``dma_common.c``
    ``pde_data()`` (lowercase) replaces the older ``PDE_DATA()`` macro. Red Hat backported this

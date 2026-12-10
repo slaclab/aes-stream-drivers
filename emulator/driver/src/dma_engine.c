@@ -234,8 +234,13 @@ static dma_addr_t emu_reconstruct_handle(uint32_t lo, uint32_t hi)
  *      encoded as 0, so a non-zero test would never capture it.
  *
  * 128-bit WriteTx: driver writes readFifoD, readFifoC, readFifoB, readFifoA
- *   => detect on readFifoA CAN be zero (flags=0,chan=0,dest=0,cont=0).
- *      Use readFifoB (size, always >0) as detection instead.
+ *   => detect on readFifoA != EMU_FIFO_EMPTY.  A valid readFifoA word can
+ *      be zero (flags=0,chan=0,dest=0,cont=0) and readFifoB (size) can be
+ *      zero for a zero-length frame, so neither register can use zero as
+ *      the empty marker; bits 2:0 of readFifoA are never set by the driver,
+ *      so 0xFFFFFFFF is unreachable.  Keying on readFifoB raced with the
+ *      driver's final readFifoA write and paired a new size/index with the
+ *      previous descriptor's dest and flags.
  * ---------------------------------------------------------------- */
 
 static bool emu_capture_free_one(struct emu_dma_engine *eng)
@@ -277,8 +282,8 @@ static int emu_process_tx(struct emu_dma_engine *eng)
    uint32_t validity;
    int tx_processed = 0;
 
-   fifo_b = emu_reg_read(eng, EMU_REG_READFIFOB);
-   if (fifo_b == 0)
+   fifo_a = emu_reg_read(eng, EMU_REG_READFIFOA);
+   if (fifo_a == EMU_FIFO_EMPTY)
       return 0;
 
    /* No free RX buffer yet: leave the descriptor in the readFifo shadow
@@ -293,11 +298,11 @@ static int emu_process_tx(struct emu_dma_engine *eng)
       return 0;
    }
 
-   fifo_a = emu_reg_read(eng, EMU_REG_READFIFOA);
+   fifo_b = emu_reg_read(eng, EMU_REG_READFIFOB);
    fifo_c = emu_reg_read(eng, EMU_REG_READFIFOC);
    fifo_d = emu_reg_read(eng, EMU_REG_READFIFOD);
 
-   emu_reg_write(eng, EMU_REG_READFIFOB, 0);
+   emu_reg_write(eng, EMU_REG_READFIFOA, EMU_FIFO_EMPTY);
 
    /* 128-bit descriptor field extraction */
    index     = fifo_c & 0x0FFFFFFF;
@@ -473,7 +478,7 @@ static int emu_poll_thread_fn(void *data)
 
             /* Drop a TX that emu_process_tx left pending for a free RX
              * buffer: its buffer belongs to the departing driver. */
-            emu_reg_write(eng, EMU_REG_READFIFOB, 0);
+            emu_reg_write(eng, EMU_REG_READFIFOA, EMU_FIFO_EMPTY);
 
             /* Likewise drop a WriteFree the departing driver pushed that
              * the poll thread has not captured yet. */
@@ -520,7 +525,7 @@ static int emu_poll_thread_fn(void *data)
       /* Detect fifoReset */
       if (emu_reg_read(eng, EMU_REG_FIFORESET) != 0) {
          emu_reg_write(eng, EMU_REG_FIFORESET, 0);
-         emu_reg_write(eng, EMU_REG_READFIFOB, 0);  /* pending TX */
+         emu_reg_write(eng, EMU_REG_READFIFOA, EMU_FIFO_EMPTY);  /* pending TX */
 
          /* enableVer R/O fields are re-asserted by
           * emu_enforce_enablever_ro() at the top of every poll cycle,

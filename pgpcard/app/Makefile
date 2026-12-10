@@ -64,16 +64,16 @@ clean:
 
 # Compile Generic Sources
 $(OBJ)/%.o: $(LIB_DIR)/%.cpp $(LIB_DIR)/%.h
-	@test -d $(OBJ) || mkdir $(OBJ)
+	@mkdir -p $(OBJ)
 	@echo "Compiling $@ from $<"; $(CC) -c $(CFLAGS) $(DEF) -o $@ $<
 
 # Compile PGP-local library sources
 $(OBJ)/%.o: $(PGP_LIB_DIR)/%.cpp $(PGP_LIB_DIR)/%.h
-	@test -d $(OBJ) || mkdir $(OBJ)
+	@mkdir -p $(OBJ)
 	@echo "Compiling $@ from $<"; $(CC) -c $(CFLAGS) $(DEF) -o $@ $<
 
 # Application sources
 $(BIN)/%: $(APP_DIR)/%.cpp $(ALL_LIB_OBJ)
-	@test -d $(BIN) || mkdir $(BIN)
+	@mkdir -p $(BIN)
 	@echo "Compiling $@ from $<"; $(CC) $(CFLAGS) $(CFLAGS32) $(DEF) $(ALL_LIB_OBJ) -o $@ $< $(LFLAGS)
 

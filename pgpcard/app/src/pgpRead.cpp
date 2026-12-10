@@ -79,7 +79,7 @@ int main(int argc, char **argv) {
    void **       dmaBuffers;
    uint32_t      dmaSize;
    uint32_t      dmaCount;
-   uint32_t      dmaIndex;
+   uint32_t      dmaIndex = 0;
    uint32_t      mask;
    uint32_t      lane;
    uint32_t      vc;
@@ -108,7 +108,11 @@ int main(int argc, char **argv) {
          }
       }
    }
-   dmaSetMask(s, mask);
+   if (dmaSetMask(s, mask) != 0) {
+      printf("Failed to set destination mask 0x%.8x (lane/vc already in use?)\n", mask);
+      close(s);
+      return(1);
+   }
 
    maxSize = 1024*1024*2;
 
@@ -143,7 +147,7 @@ int main(int argc, char **argv) {
          // DMA Read
          if (args.idxEn) {
             ret = dmaReadIndex(s, &dmaIndex, NULL, &rxError, &rxDest);
-            rxData = dmaBuffers[dmaIndex];
+            if (ret > 0) rxData = dmaBuffers[dmaIndex];
          } else {
             ret = dmaRead(s, rxData, maxSize, NULL, &rxError, &rxDest);
          }

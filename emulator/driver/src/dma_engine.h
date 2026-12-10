@@ -57,8 +57,8 @@
 #define EMU_REG_MAXSIZE       0x0028
 #define EMU_REG_ONLINE        0x002C
 #define EMU_REG_ADDRWIDTH     0x0038
-#define EMU_REG_READFIFOA     0x0040  /* TX: flags | chan | dest        */
-#define EMU_REG_READFIFOB     0x0044  /* TX: size (detection register)  */
+#define EMU_REG_READFIFOA     0x0040  /* TX: flags | chan | dest (detection register, written last) */
+#define EMU_REG_READFIFOB     0x0044  /* TX: size                       */
 #define EMU_REG_WRITEFIFOA    0x0048  /* Free: index | addr_lo bits     */
 #define EMU_REG_INTACKENA     0x004C
 #define EMU_REG_HWWRINDEX     0x0054
@@ -87,7 +87,7 @@ struct emu_dma_engine {
    struct emu_irq  *irq;   /* legacy INTx delivery (always populated) */
    struct emu_msi  *msi;   /* MSI/MSI-X delivery (NULL in INTx mode)  */
 
-   /* Register base (bar->virt + EMU_AGEN2_OFF) */
+   /* Register base (bar->uc_virt + EMU_AGEN2_OFF, accessed with ioread32/iowrite32) */
    void *reg_base;
 
    /* Ring buffer addresses (captured from driver writes to BAR0) */
