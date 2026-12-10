@@ -435,9 +435,9 @@ The combined Phase 2 + Phase 3 coverage across all distributions:
      - open, multi-open, select(read), select(write), mmap, read, ioctl,
        close
    * - Error handling
-     - 5
+     - 6
      - Buffer exhaustion, oversized write, invalid index, out-of-range
-       destination, partially invalid index batch
+       destination, partially invalid index batch, zero-length write
    * - Channel routing
      - 3
      - Multi-destination (0, 7, 8), cross-contamination check
