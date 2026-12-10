@@ -108,7 +108,11 @@ int main(int argc, char **argv) {
          }
       }
    }
-   dmaSetMask(s, mask);
+   if (dmaSetMask(s, mask) != 0) {
+      printf("Failed to set destination mask 0x%.8x (lane/vc already in use?)\n", mask);
+      close(s);
+      return(1);
+   }
 
    maxSize = 1024*1024*2;
 
