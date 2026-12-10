@@ -179,6 +179,12 @@ void emu_bar0_init_regs(struct emu_bar0 *bar, u32 max_buffers)
     * as the empty state (see EMU_FIFO_EMPTY in bar0_regs.h). */
    iowrite32(EMU_FIFO_EMPTY, base + EMU_AGEN2_OFF + 0x0048);
 
+   /* readFifoA (0x0040): "nothing pending" marker for a pushed TX
+    * descriptor. The driver writes readFifoA last and a valid word can be 0
+    * (as can the size in readFifoB), so the same sentinel is used; see the
+    * FIFO capture comment in dma_engine.c. */
+   iowrite32(EMU_FIFO_EMPTY, base + EMU_AGEN2_OFF + 0x0040);
+
    /* maxSize (0x0028): 128KB max transfer */
    iowrite32(EMU_REG_MAXSIZE_INIT, base + EMU_AGEN2_OFF + 0x0028);
 
