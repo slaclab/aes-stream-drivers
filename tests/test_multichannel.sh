@@ -84,9 +84,12 @@ if grep -q "Prbs mismatch" "$OUT"; then
    exit 1
 fi
 
-# Extract the final "RxCount:" line (dmaLoopTest prints one per second).
+# Extract the final complete "RxCount:" line (dmaLoopTest prints one per second).
 # Format: "RxCount:      <count0>      <count1> ..."
-LAST_RX=$(grep "^RxCount:" "$OUT" | tail -1 || true)
+# timeout kills dmaLoopTest while its stdout is block-buffered, so the capture
+# can end in the middle of a stats line; keep only lines with one field per
+# destination (see test_data_integrity.sh for the same problem with TxCount).
+LAST_RX=$(grep "^RxCount:" "$OUT" | awk -v n="$NUM_DESTS" 'NF == n + 1' | tail -1 || true)
 if [ -z "$LAST_RX" ]; then
    echo "FAIL: no RxCount line found in output (test may not have run long enough)"
    dump_log

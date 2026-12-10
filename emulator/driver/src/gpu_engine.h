@@ -18,9 +18,10 @@
  *        remoteReadAddr + 0 as the last store.
  *
  *    Address translation uses an opaque `extern void *emu_gpu_addr_lookup
- *    (u64 fake_dma)`.  The real definition is supplied via nvidia_p2p_stub;
- *    a __weak fallback that returns NULL allows the module to load
- *    stand-alone (engine no-ops cleanly).
+ *    (u64 fake_dma)`.  The real definition is supplied via nvidia_p2p_stub,
+ *    which must be loaded first (emu_init also links emu_gpu_register_drain_cb
+ *    eagerly); a __weak fallback that returns NULL covers the window before
+ *    the lazy symbol_get binds the stub's version (engine no-ops cleanly).
  *----------------------------------------------------------------------------
  * This file is part of the aes_stream_drivers package. It is subject to
  * the license terms in the LICENSE.txt file found in the top-level directory
@@ -119,7 +120,7 @@ void emu_gpu_destroy(struct emu_gpu_engine *eng);
  * address registers map to kernel virtual addresses.  The definition
  * is provided by nvidia_p2p_stub; a __weak fallback returning NULL
  * allows the engine to load but take no real work. */
-extern void *emu_gpu_addr_lookup(u64 fake_dma);
+extern void *emu_gpu_addr_lookup(u64 fake_dma, size_t *size);
 
 /* Drop the stub-module pin held by the poll thread's lazy symbol_get.
  * Called from emu_main.c:emu_on_stub_empty (drain callback) and as a

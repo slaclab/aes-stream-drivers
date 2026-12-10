@@ -121,19 +121,23 @@ static void stub_try_drain(void)
  * `entry->fake_dma == fake_dma` filter accepts only the base address.
  * Emulator always queries with dma_addresses[0] (the base) per
  * gpu_async.c:230. */
-void *emu_gpu_addr_lookup(u64 fake_dma)
+void *emu_gpu_addr_lookup(u64 fake_dma, size_t *size)
 {
    struct emu_gpu_addr_entry *entry;
    void *kva = NULL;
+   size_t bytes = 0;
 
    rcu_read_lock();
    hash_for_each_possible_rcu(addr_ht, entry, node, fake_dma >> 16) {
       if (entry->fake_dma == fake_dma) {
          kva = entry->kva;
+         bytes = entry->size;
          break;
       }
    }
    rcu_read_unlock();
+   if (size)
+      *size = bytes;
    return kva;
 }
 EXPORT_SYMBOL_GPL(emu_gpu_addr_lookup);

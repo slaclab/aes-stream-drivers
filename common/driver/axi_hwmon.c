@@ -177,14 +177,18 @@ static const AxiHwmonSensor_t hwmon_ultrascale_sensors[][hwmon_max] = {
 void AxiHwmon_Init(struct DmaDevice* dev, off_t axiVerOffset, off_t axiSysMonOffset) {
    AxiHwmonHwType_t hwtype;
 
-   // Check for support
-   switch (readl(dev->base + axiVerOffset + 0x40C)) {
-   case 0x0:  // UltraScale/UltraScale+
+   // Check for support. userValues[3] is XIL_DEVICE_G (see enum AxiVersion_XilDevice);
+   // firmware reports 0 or 2 for UltraScale/UltraScale+ parts, the hardware type
+   // table below is what tells the two apart.
+   uint32_t xilDevice = readl(dev->base + axiVerOffset + 0x40C);
+   switch (xilDevice) {
+   case AxiVersion_XilDevice_Ultrascale:
+   case AxiVersion_XilDevice_UltrascalePlus:
       break;
-   case 0x1:  // 7SERIES (Unsupported)
+   case AxiVersion_XilDevice_7Series:  // Unsupported
       return;
    default:
-      dev_info(dev->device, "AxiHwmon_Init: No SysMon IP block: hwmon integration will be disabled for this device\n");
+      dev_info(dev->device, "AxiHwmon_Init: unsupported device family (XilDevice=%u): hwmon integration will be disabled for this device\n", xilDevice);
       return;
    }
 
