@@ -65,7 +65,7 @@ extern uint emu_gpu_debug_sc2;
  * ---------------------------------------------------------------- */
 static DEFINE_MUTEX(have_pin_mutex);
 static bool have_pin;
-typedef void *(*addr_lookup_fn_t)(u64);
+typedef void *(*addr_lookup_fn_t)(u64, size_t *);
 static addr_lookup_fn_t addr_lookup_fn;
 
 #define EMU_GPU_MOD "datadev_emulator"
@@ -77,9 +77,11 @@ static DEFINE_RATELIMIT_STATE(emu_gpu_rl, HZ, 10);
  * fallback only keeps the symbol defined until the lazy symbol_get in
  * emu_gpu_do_addr_lookup binds the stub's version; while it is
  * unresolved, rx/tx ticks no-op. */
-__weak void *emu_gpu_addr_lookup(u64 fake_dma)
+__weak void *emu_gpu_addr_lookup(u64 fake_dma, size_t *size)
 {
    (void)fake_dma;
+   if (size)
+      *size = 0;
    return NULL;
 }
 
@@ -90,7 +92,7 @@ __weak void *emu_gpu_addr_lookup(u64 fake_dma)
  * loaded or the lookup fails. Fires pr_info_once on first non-NULL
  * resolution (success criterion #3 probe).
  * ---------------------------------------------------------------- */
-static void *emu_gpu_do_addr_lookup(u64 fake_dma)
+static void *emu_gpu_do_addr_lookup(u64 fake_dma, size_t *size)
 {
    addr_lookup_fn_t fn;
    void *kva;
@@ -106,10 +108,13 @@ static void *emu_gpu_do_addr_lookup(u64 fake_dma)
    fn = addr_lookup_fn;
    mutex_unlock(&have_pin_mutex);
 
-   if (!fn)
+   if (!fn) {
+      if (size)
+         *size = 0;
       return NULL;
+   }
 
-   kva = fn(fake_dma);
+   kva = fn(fake_dma, size);
    if (kva) {
       pr_info_once("%s: gpu addr_lookup fake=0x%llx kva=%px (first hit)\n",
                    EMU_GPU_MOD, (unsigned long long)fake_dma, kva);
@@ -212,6 +217,7 @@ int emu_gpu_init(struct emu_gpu_engine *eng, struct emu_bar0 *bar)
  */
 static void emu_gpu_rx_tick(struct emu_gpu_engine *eng)
 {
+   size_t buf_size = 0;
    bool wen, ren;
    u32 wcnt, rcnt;
    unsigned long flags;
@@ -255,7 +261,7 @@ static void emu_gpu_rx_tick(struct emu_gpu_engine *eng)
     * from the register window; re-validate free after reacquiring. */
    spin_unlock_irqrestore(&eng->lock, flags);
 
-   kva = emu_gpu_do_addr_lookup(fake);
+   kva = emu_gpu_do_addr_lookup(fake, &buf_size);
    if (!kva) {
       /* Never deref a NULL lookup. */
       if (__ratelimit(&emu_gpu_rl))
@@ -265,16 +271,18 @@ static void emu_gpu_rx_tick(struct emu_gpu_engine *eng)
    }
 
    /* Frame size: honor RemoteWriteMaxSize; default to 4096 if zero.
-    * The payload is written at kva + EMU_GPU_DATA_BYTES_C, so the clamp
-    * must leave room for the header. Gpu_AddNvidia programs
-    * RemoteWriteMaxSize = mapSize (the whole buffer); a caller that
-    * registers a 64 KiB buffer and never overrides the register would
-    * otherwise get a 65536-byte fill that ends 16 bytes past the buffer. */
+    * The payload is written at kva + EMU_GPU_DATA_BYTES_C, so bound it by
+    * the registered buffer (the stub's allocation size) less the header,
+    * the way the firmware's write engine is bounded by the buffer it is
+    * handed. Gpu_AddNvidia programs RemoteWriteMaxSize with the payload
+    * size since #567, so the clamp only matters for a stale or oversized
+    * register value; a fixed 64 KiB bound here silently shortened every
+    * larger buffer's frames. */
    size = ioread32(eng->reg_base + EMU_GPU_REG_RW_MAX_SIZE);
    if (size == 0)
       size = 4096;
-   if (size > 65536 - EMU_GPU_DATA_BYTES_C)
-      size = 65536 - EMU_GPU_DATA_BYTES_C;
+   if (buf_size > EMU_GPU_DATA_BYTES_C && size > buf_size - EMU_GPU_DATA_BYTES_C)
+      size = buf_size - EMU_GPU_DATA_BYTES_C;
 
    /* Fill PRBS payload at kva + DATA_BYTES_C. emu_prbs_gen_data() returns
     * 0 on success or -EINVAL; rx_prbs_seq is advanced by the engine on the
@@ -411,7 +419,7 @@ static void emu_gpu_tx_tick(struct emu_gpu_engine *eng)
     * read idx, reqsz, and fake_dma; re-validate reqsz after reacquire. */
    spin_unlock_irqrestore(&eng->lock, flags);
 
-   kva = emu_gpu_do_addr_lookup(fake);
+   kva = emu_gpu_do_addr_lookup(fake, NULL);
    if (!kva) {
       /* Never deref a NULL lookup (TX side). */
       if (__ratelimit(&emu_gpu_rl))

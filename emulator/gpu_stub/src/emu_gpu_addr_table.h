@@ -85,9 +85,11 @@ struct emu_gpu_addr_entry {
  * nvidia_p2p_stub.c stay on plain EXPORT_SYMBOL (ABI-compat). */
 
 /* Looks up the kernel virtual address for a fake_dma opaque key. Returns
- * NULL if the key is not registered. Safe to call from RCU read-side
- * (rcu_read_lock held). NEVER sleeps. */
-void *emu_gpu_addr_lookup(u64 fake_dma);
+ * NULL if the key is not registered. When @size is non-NULL it receives the
+ * size in bytes of the backing allocation (0 when not registered), so the
+ * emulator can bound its fills to the registered buffer. Safe to call from
+ * RCU read-side (rcu_read_lock held). NEVER sleeps. */
+void *emu_gpu_addr_lookup(u64 fake_dma, size_t *size);
 
 /* Register the drain callback invoked when the address table transitions
  * to empty. Called once by the emulator from emu_init, after emu_gpu_start.
