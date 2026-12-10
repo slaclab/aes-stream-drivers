@@ -146,7 +146,7 @@ int Rce_Probe(struct platform_device *pdev) {
    dev->baseSize = resource_size(res);
 
    // Get IRQ from pci_dev structure.
-   dev->irq = irq_of_parse_and_map(pdev->dev.of_node, 0);;
+   dev->irq = irq_of_parse_and_map(pdev->dev.of_node, 0);
 
    // Set device fields
    dev->device = &(pdev->dev);
