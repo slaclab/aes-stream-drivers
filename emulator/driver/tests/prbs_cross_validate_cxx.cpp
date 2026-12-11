@@ -29,6 +29,10 @@
  *          it as a failure and stalled forever.  Asserting a 0 return
  *          here pins the plain 0/-errno contract.
  *
+ *      (e) PrbsData in 16-bit mode (taps {1,2,4,15}) accepts the frames
+ *          its own genData produces.  No application in this repository
+ *          uses 16-bit mode, so this is its only coverage.
+ *
  *    Any divergence at any iteration/byte causes the binary to exit
  *    non-zero after printing the exact mismatch site.  The program
  *    exits 0 on full agreement.
@@ -204,6 +208,26 @@ static int compare_frame_at_seed(uint32_t seed, size_t size) {
    return 0;
 }
 
+// 16-bit self-check: PrbsData::processData must accept the frames its own
+// genData produces in 16-bit mode (slaclab/aes-stream-drivers#765).  The
+// first frame (sequence 0) is all zeros, so several frames are needed.
+static int check_prbsdata_16bit(size_t size) {
+   PrbsData tx(16, 4, 1, 2, 4, 15);
+   PrbsData rx(16, 4, 1, 2, 4, 15);
+   std::vector<uint8_t> buf(size, 0);
+
+   for (int i = 0; i < 8; i++) {
+      tx.genData(buf.data(), static_cast<uint32_t>(size));
+      if (!rx.processData(buf.data(), static_cast<uint32_t>(size))) {
+         fprintf(stderr, "PrbsData 16-bit processData rejected its own "
+                 "frame %d (size=%zu)\n", i, size);
+         return 1;
+      }
+   }
+   printf("frame: PrbsData 16-bit processData accepts its own frames\n");
+   return 0;
+}
+
 int main(int /*argc*/, char ** /*argv*/) {
    const uint32_t primary_seed = 0xCAFEBABEu;
    const size_t   frame_size   = 4096;
@@ -224,6 +248,9 @@ int main(int /*argc*/, char ** /*argv*/) {
    // must report success here or gpu_engine's RX tick stalls on this
    // sequence (slaclab/aes-stream-drivers#384).
    if (compare_frame_at_seed(0xFFFFFFE9u, frame_size) != 0)
+      return 1;
+
+   if (check_prbsdata_16bit(frame_size) != 0)
       return 1;
 
    printf("ALL CROSS-VALIDATION CHECKS PASSED\n");
