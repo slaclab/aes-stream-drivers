@@ -682,7 +682,7 @@ ssize_t Dma_Read(struct file *filp, __user char *buffer, size_t count, loff_t *f
 
    // Check that we can actually access the user buffers
 #if LINUX_VERSION_CODE < KERNEL_VERSION(5, 0, 0)
-   if (!access_ok(buffer, rCnt * sizeof(struct DmaReadData), VERIFY_WRITE)) {
+   if (!access_ok(VERIFY_WRITE, buffer, rCnt * sizeof(struct DmaReadData))) {
 #else
    if (!access_ok(buffer, rCnt * sizeof(struct DmaReadData))) {
 #endif
@@ -908,7 +908,7 @@ static ssize_t Dma_Ret_Indexes(struct file *filp, uint32_t cmd, __user void* arg
 
    // Ensure the buffer is readable
 #if LINUX_VERSION_CODE < KERNEL_VERSION(5, 0, 0)
-   if (!access_ok(arg, cnt * sizeof(uint32_t), VERIFY_READ)) {
+   if (!access_ok(VERIFY_READ, arg, cnt * sizeof(uint32_t))) {
 #else
    if (!access_ok(arg, cnt * sizeof(uint32_t))) {
 #endif
