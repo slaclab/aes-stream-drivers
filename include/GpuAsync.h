@@ -98,7 +98,7 @@ struct GpuSetWriteEnData {
  *
  * @return On success, returns the result of the ioctl call.  On failure,
  *         returns a negative error code and sets errno:
- *          * ENOTSUPP if the firmware does not support GPUDirect.
+ *          * EOPNOTSUPP if the firmware does not support GPUDirect.
  *          * EBUSY if the GpuAsyncCore state is locked by another process.
  **/
 static inline ssize_t gpuAddNvidiaMemory(int32_t fd, uint32_t write, uint64_t address, uint32_t size) {
@@ -121,7 +121,7 @@ static inline ssize_t gpuAddNvidiaMemory(int32_t fd, uint32_t write, uint64_t ad
  *
  * @return On success, returns the result of the ioctl call.  On failure,
  *         returns a negative error code and sets errno:
- *          * ENOTSUPP if the firmware does not support GPUDirect.
+ *          * EOPNOTSUPP if the firmware does not support GPUDirect.
  *          * EBUSY if the GpuAsyncCore state is locked by another process.
  **/
 static inline ssize_t gpuRemNvidiaMemory(int32_t fd) {
@@ -138,7 +138,7 @@ static inline ssize_t gpuRemNvidiaMemory(int32_t fd) {
  *
  * @return On success, returns 0. On failure, returns a negative error code and
  *         sets errno:
- *          * ENOTSUPP if the firmware does not support GPUDirect.
+ *          * EOPNOTSUPP if the firmware does not support GPUDirect.
  *          * EBUSY if the GpuAsyncCore state is locked by another process.
  */
 static inline ssize_t gpuSetWriteEn(int32_t fd, uint32_t idx) {
@@ -153,8 +153,8 @@ static inline ssize_t gpuSetWriteEn(int32_t fd, uint32_t idx) {
  *
  * @return @c true if the firmware and driver support GPU Async, @c false
  *         otherwise (including when the driver was built without GPUAsync
- *         support and returns @c -ENOTSUPP, or when the ioctl itself fails
- *         with @c -1 and @c errno set, e.g. @c ENOTTY or @c ENOTSUPP).
+ *         support and returns @c -EOPNOTSUPP, or when the ioctl itself fails
+ *         with @c -1 and @c errno set, e.g. @c ENOTTY or @c EOPNOTSUPP).
  *         Callers should treat a @c false return as "not supported" without
  *         attempting any further GPU Async ioctls, except for gpuGetGpuAsyncVersion.
  *
@@ -174,7 +174,7 @@ static inline bool gpuIsGpuAsyncSupported(int32_t fd) {
  *
  * @return On success, the version of GpuAsyncCore (@c >= 0).  On failure,
  *         @c -1 with @c errno set to indicate the cause.
- *         @c ENOTSUPP or @c ENOTTY indicates that the driver was compiled without
+ *         @c EOPNOTSUPP or @c ENOTTY indicates that the driver was compiled without
  *         GpuAsync support.
  *
  * @note The return type is @c ssize_t (signed) so the @c -1 failure case is
@@ -192,7 +192,7 @@ static inline ssize_t gpuGetGpuAsyncVersion(int32_t fd) {
  *
  * @return On success, the number of DMA buffers available for use
  *         (@c >= 0).  On failure, @c -1 with @c errno set to indicate the
- *         cause (for example @c ENOTSUPP or @c ENOTTY if the driver was
+ *         cause (for example @c EOPNOTSUPP or @c ENOTTY if the driver was
  *         compiled without GPUAsync support, or another ioctl error).
  *
  * @note Same signed-return rationale as gpuGetGpuAsyncVersion() — callers
@@ -209,7 +209,7 @@ static inline ssize_t gpuGetMaxBuffers(int32_t fd) {
  * @param enable Disable tx if 0, enable tx if != 0
  *
  * @return On success, returns 0. On failure, returns -1 the sets errno:
- *          * ENOTSUPP if the firmware does not support GPUDirect.
+ *          * EOPNOTSUPP if the firmware does not support GPUDirect.
  *          * EBUSY if the GpuAsyncCore state is locked by another process.
  */
 static inline int32_t gpuEnableTx(int32_t fd, uint32_t enable) {
@@ -223,7 +223,7 @@ static inline int32_t gpuEnableTx(int32_t fd, uint32_t enable) {
  * @param enable Disable rx if 0, enable rx if != 0
  *
  * @return On success, returns 0. On failure, returns -1 and sets errno:
- *          * ENOTSUPP if the firmware does not support GPUDirect.
+ *          * EOPNOTSUPP if the firmware does not support GPUDirect.
  *          * EBUSY if the GpuAsyncCore state is locked by another process.
  */
 static inline int32_t gpuEnableRx(int32_t fd, uint32_t enable) {
@@ -240,7 +240,7 @@ static inline int32_t gpuEnableRx(int32_t fd, uint32_t enable) {
  *                otherwise no buffer is enabled and the call fails with EINVAL.
  *
  * @return On success, returns 0. On failure, returns -1 and sets errno:
- *          * ENOTSUPP if the firmware or driver does not support GPUDirect.
+ *          * EOPNOTSUPP if the firmware or driver does not support GPUDirect.
  *          * EBUSY if the GpuAsyncCore state is owned by another process already.
  *          * EINVAL if a buffer index is out of range
  */
@@ -272,7 +272,7 @@ static inline int32_t gpuBulkSetWriteEn(int32_t fd, const std::vector<uint32_t>&
  * @param count The number of buffers in @c buffers. If count is 0, this function is a no-op.
  *
  * @return On success, returns 0. On failure, returns -1 and sets errno:
- *          * ENOTSUPP if the firmware or driver does not support GPUDirect.
+ *          * EOPNOTSUPP if the firmware or driver does not support GPUDirect.
  *          * EBUSY if the GpuAsyncCore state is owned by another process already.
  *          * EINVAL if a buffer index is out of range
  */
