@@ -41,10 +41,8 @@
  * This function allocates a specified number of DMA buffers and organizes them
  * into a list for management. It handles different buffer types based on the
  * device configuration, including coherent, streaming, and ACP (ARM Coherent Port).
- * It returns the number of successfully allocated buffers, which can be less than
- * requested in case of allocation failures.
  *
- * Return: the count of successfully allocated buffers, or 0 on failure.
+ * Return: @count on success, 0 if any allocation failed (everything allocated so far is freed).
  */
 size_t dmaAllocBuffers(struct DmaDevice *dev, struct DmaBufferList *list,
                          uint32_t count, uint32_t baseIdx, enum dma_data_direction direction) {
@@ -897,7 +895,7 @@ uint32_t dmaQueuePushListIrq(struct DmaQueue *queue, struct DmaBuffer **buff, si
  * outside of interrupt handlers. The function ensures mutual exclusion via
  * spinlocks and updates the queue's read pointer accordingly.
  *
- * Context: Can sleep if called outside of interrupt context.
+ * Context: Takes the queue spinlock; does not sleep.
  *
  * Return: A pointer to a DmaBuffer if available; NULL if the queue is empty.
  */
@@ -967,7 +965,7 @@ struct DmaBuffer *dmaQueuePopIrq(struct DmaQueue *queue) {
  * storing the pointers to the dequeued buffers in the @buff array. It operates
  * with interrupt disabling to ensure thread safety in an interrupt context.
  *
- * Context: Can sleep if called in a non-interrupt context.
+ * Context: Takes the queue spinlock; does not sleep.
  * Return: The number of buffers actually dequeued. May be less than @cnt if the queue
  *         doesn't have enough buffers. Returns 0 if the queue is empty or on error.
  */
