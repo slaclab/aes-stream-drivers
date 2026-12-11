@@ -157,7 +157,7 @@ int main(int argc, char **argv) {
       }
       if (args.verbose) {
          printf("Mapped %u buffers of %u bytes (%.2f MB total)\n",
-            dmaCount, dmaSize, double(dmaCount * dmaSize) / 1e6);
+            dmaCount, dmaSize, double(dmaCount) * dmaSize / 1e6);
       }
    } else {
       if ((rxData = malloc(maxSize)) == NULL) {
