@@ -177,10 +177,6 @@ if [ "$PARAMS_RC" -ne 0 ]; then
    FAILED=$((FAILED + PARAMS_RC))
 fi
 
-# ============================================================================
-# Test 5: Load/unload cycles (3 cycles)
-# ============================================================================
-echo_step "Running load/unload cycles (3 cycles)"
 CYCLES=3
 
 # Ensure modules are unloaded before starting cycles (test_params.sh may
@@ -437,6 +433,10 @@ $SUDO rmmod datadev 2>/dev/null || true
 $SUDO rmmod datadev_emulator 2>/dev/null || true
 sleep 0.5
 
+# ============================================================================
+# Test 5: Load/unload cycles (3 cycles)
+# ============================================================================
+echo_step "Running load/unload cycles (3 cycles)"
 for i in $(seq 1 $CYCLES); do
    echo "=== Cycle $i/$CYCLES ==="
 
