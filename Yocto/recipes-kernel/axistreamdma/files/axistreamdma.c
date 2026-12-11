@@ -276,17 +276,14 @@ int Rce_Probe(struct platform_device *pdev) {
    dev->cfgCont = 1;
 
    // Read the DMA version (AxiStreamDmaV2Desc.vhd offset 0x000, bits [31:24]).
-   // A design built with DMA_ENABLED_G = false terminates this AXI-Lite slave,
-   // so every read returns 0. Version 0 is not a valid value, so treat it as
-   // "no DMA in this design" and decline to bind without failing the module
-   // load or the rest of the boot.
+   // A v1 engine (AxiStreamDma.vhd) has rxEnable at this offset and drives
+   // only bit 0, so it reads as version 0 and is detected below by a write
+   // and read-back of fifoClear at offset 0x8. A design built with
+   // DMA_ENABLED_G = false terminates this AXI-Lite slave, so every read
+   // returns 0 and that read-back fails: treat it as "no DMA in this design"
+   // and decline to bind without failing the module load or the rest of
+   // the boot.
    dmaVer = (readl(dev->reg) >> 24) & 0xFF;
-
-   if (dmaVer == 0) {
-      pr_info("%s: Probe: No DMA present (version 0); skipping %s.\n", MOD_NAME, tmpName);
-      ret = -ENODEV;
-      goto err_post_mapreg;
-   }
 
    // Determine hardware functions based on the device version
    if (dmaVer >= 2) {
@@ -294,7 +291,8 @@ int Rce_Probe(struct platform_device *pdev) {
    } else {
       writel(0x1, ((uint8_t *)dev->reg) + 0x8);
       if (readl(((uint8_t *)dev->reg) + 0x8) != 0x1) {
-         pr_info("%s: Probe: Empty register space. Exiting.\n", MOD_NAME);
+         pr_info("%s: Probe: No DMA present; skipping %s.\n", MOD_NAME, tmpName);
+         ret = -ENODEV;
          goto err_post_mapreg;
       }
       dev->hwFunc = &(AxisG1_functions);
