@@ -1677,8 +1677,12 @@ static __iomem void *Dma_RegPtr(struct DmaDevice *dev, uint64_t address) {
       return dev->bar2Base + offset;
    }
 
+   // rwSize is derived from the fixed register map rather than the probed
+   // BAR length, so a device with a smaller BAR0 (the emulator) is bounded
+   // by baseSize as well, as in Dma_Mmap()
    if (((dev->base + address) < dev->rwBase) ||
-       ((dev->base + address + 4) > (dev->rwBase + dev->rwSize))) {
+       ((dev->base + address + 4) > (dev->rwBase + dev->rwSize)) ||
+       ((address + 4) > dev->baseSize)) {
       return NULL;
    }
    return dev->base + address;
