@@ -693,21 +693,15 @@ void Gpu_Show(struct seq_file *s, struct DmaDevice *dev) {
       return;
    }
 
-   u32 readBuffCnt = 0;
-   u32 writeBuffCnt = 0;
    u32 writeEnable = 0;
    u32 readEnable = 0;
    u32 maxBuffers = 0;
 
    if (data->version < 4) {
-      readBuffCnt = readGpuAsyncReg(data->base, &GpuAsyncReg_ReadCountV1)+1;
-      writeBuffCnt = readGpuAsyncReg(data->base, &GpuAsyncReg_WriteCountV1)+1;
       writeEnable = readGpuAsyncReg(data->base, &GpuAsyncReg_WriteEnableV1);
       readEnable = readGpuAsyncReg(data->base, &GpuAsyncReg_ReadEnableV1);
       maxBuffers = readGpuAsyncReg(data->base, &GpuAsyncReg_MaxBuffersV1);
    } else {
-      readBuffCnt = readGpuAsyncReg(data->base, &GpuAsyncReg_ReadCountV4)+1;
-      writeBuffCnt = readGpuAsyncReg(data->base, &GpuAsyncReg_WriteCountV4)+1;
       writeEnable = readGpuAsyncReg(data->base, &GpuAsyncReg_WriteEnableV4);
       readEnable = readGpuAsyncReg(data->base, &GpuAsyncReg_ReadEnableV4);
       maxBuffers = readGpuAsyncReg(data->base, &GpuAsyncReg_MaxBuffersV4);
@@ -717,9 +711,9 @@ void Gpu_Show(struct seq_file *s, struct DmaDevice *dev) {
    seq_printf(s, "    GpuAsyncCore Offset : 0x%X\n", data->offset);
    seq_printf(s, "   GpuAsyncCore Version : %d\n", data->version);
    seq_printf(s, "            Max Buffers : %u\n", maxBuffers);
-   seq_printf(s, "     Write Buffer Count : %u\n", writeBuffCnt);
+   seq_printf(s, "     Write Buffer Count : %u\n", data->writeBuffers.count);
    seq_printf(s, "           Write Enable : %u\n", writeEnable);
-   seq_printf(s, "      Read Buffer Count : %u\n", readBuffCnt);
+   seq_printf(s, "      Read Buffer Count : %u\n", data->readBuffers.count);
    seq_printf(s, "            Read Enable : %u\n", readEnable);
    seq_printf(s, "         RX Frame Count : %u\n", readGpuAsyncReg(data->base, &GpuAsyncReg_RxFrameCnt));
    seq_printf(s, "         TX Frame Count : %u\n", readGpuAsyncReg(data->base, &GpuAsyncReg_TxFrameCnt));
@@ -733,7 +727,7 @@ void Gpu_Show(struct seq_file *s, struct DmaDevice *dev) {
    seq_printf(s, "   AXI Read Error Count : %u\n", readGpuAsyncReg(data->base, &GpuAsyncReg_AxiReadErrorCnt));
    seq_printf(s, "         Owning Process : %llu\n", (u64)atomic64_read(&data->tgid));
 
-   for (i = 0; i < writeBuffCnt && writeEnable; ++i) {
+   for (i = 0; i < data->writeBuffers.count && writeEnable; ++i) {
       u32 wal, wah, ws;
       if (data->version < 4) {
          wal = readl(data->base + GPU_ASYNC_REG_WRITE_ADDR_L_OFFSET_V1(i));
@@ -750,7 +744,7 @@ void Gpu_Show(struct seq_file *s, struct DmaDevice *dev) {
       seq_printf(s, "     Write Size : 0x%X\n", ws);
    }
 
-   for (i = 0; i < readBuffCnt && readEnable; ++i) {
+   for (i = 0; i < data->readBuffers.count && readEnable; ++i) {
       u32 ral, rah, rs;
       if (data->version < 4) {
          ral = readl(data->base + GPU_ASYNC_REG_READ_ADDR_L_OFFSET_V1(i));
