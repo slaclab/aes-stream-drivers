@@ -20,6 +20,7 @@
 #include <linux/types.h>
 #include <fcntl.h>
 #include <string.h>
+#include <errno.h>
 #include <stdlib.h>
 #include <argp.h>
 #include <PgpDriver.h>
@@ -87,7 +88,12 @@ int main(int argc, char **argv) {
    }
 
    // Get card info
-   pgpGetInfo(fd, &info);
+   memset(&info, 0, sizeof(info));
+   if (pgpGetInfo(fd, &info) < 0) {
+      printf("Failed to read card info from %s: %s\n", args.path, strerror(errno));
+      close(fd);
+      return(1);
+   }
    gen3 = false;
 
    // Determine version, use only lower 4 bits to get the base version
