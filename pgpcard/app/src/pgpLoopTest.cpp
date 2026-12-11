@@ -430,7 +430,7 @@ int main(int argc, char **argv) {
 
       totTx = 0;
       for (x = 0; x < vcCount; x++) {
-         printf(" %15e", ((double)(txData[x]->count-lastTx[x]) * 8.0 * (double)args.size) / (double)(c_tme-l_tme));
+         printf(" %15e", ((double)(txData[x]->count-lastTx[x]) * 8.0 * (double)txData[x]->size) / (double)(c_tme-l_tme));
          lastTx[x] = txData[x]->count;
          totTx    += txData[x]->count;
       }
@@ -454,7 +454,7 @@ int main(int argc, char **argv) {
       totRx     = 0;
       totPrb    = 0;
       for (x = 0; x < vcCount; x++) {
-         rxRate = ((double)(rxData[x]->count-lastRx[x]) * 8.0 * (double)args.size) / (double)(c_tme-l_tme);
+         rxRate = ((double)(rxData[x]->count-lastRx[x]) * 8.0 * (double)rxData[x]->size) / (double)(c_tme-l_tme);
          printf(" %15e", rxRate);
          totRxFreq += (rxData[x]->count-lastRx[x]);
          lastRx[x] = rxData[x]->count;
