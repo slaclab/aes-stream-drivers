@@ -23,7 +23,8 @@ ARCH ?= arm
 
 # Discover the local kernel versions
 ifeq ($(LOC_VERS),)
-LOC_VERS := $(wildcard /lib/modules/*/build)
+LOC_VERS := $(wildcard /lib/modules/*/build/Makefile)
+LOC_VERS := $(patsubst %/,%,$(dir $(LOC_VERS)))
 LOC_VERS := $(patsubst %/,%,$(dir $(LOC_VERS)))
 LOC_VERS := $(notdir $(LOC_VERS))
 endif
@@ -50,7 +51,7 @@ app:
 driver:
 	@echo "Building drivers for all kernel versions..."
 	@mkdir -p $(MAKE_HOME)/install
-	@$(foreach ver,$(LOC_VERS), \
+	@set -e; $(foreach ver,$(LOC_VERS), \
 		mkdir -p $(MAKE_HOME)/install/$(ver); \
 		$(MAKE) -C $(MAKE_HOME)/data_dev/driver KVER=$(ver) clean; \
 		$(MAKE) -C $(MAKE_HOME)/data_dev/driver KVER=$(ver); \
@@ -60,7 +61,7 @@ driver:
 # Build emulator module for each discovered kernel version
 emulator:
 	@echo "Building emulator module..."
-	@$(foreach ver,$(LOC_VERS), \
+	@set -e; $(foreach ver,$(LOC_VERS), \
 		$(MAKE) -C $(MAKE_HOME)/emulator/driver KVER=$(ver) clean; \
 		$(MAKE) -C $(MAKE_HOME)/emulator/driver KVER=$(ver); \
 	)
@@ -68,7 +69,7 @@ emulator:
 # Build nvidia_p2p_stub module for each discovered kernel version
 gpu_stub:
 	@echo "Building nvidia_p2p_stub module..."
-	@$(foreach ver,$(LOC_VERS), \
+	@set -e; $(foreach ver,$(LOC_VERS), \
 		$(MAKE) -C $(MAKE_HOME)/emulator/gpu_stub KVER=$(ver) clean; \
 		$(MAKE) -C $(MAKE_HOME)/emulator/gpu_stub KVER=$(ver); \
 	)
@@ -77,7 +78,7 @@ gpu_stub:
 driver_gpu: gpu_stub
 	@echo "Building datadev driver with GPU support..."
 	@mkdir -p $(MAKE_HOME)/install
-	@$(foreach ver,$(LOC_VERS), \
+	@set -e; $(foreach ver,$(LOC_VERS), \
 		mkdir -p $(MAKE_HOME)/install/$(ver); \
 		$(MAKE) -C $(MAKE_HOME)/data_dev/driver KVER=$(ver) clean; \
 		$(MAKE) -C $(MAKE_HOME)/data_dev/driver KVER=$(ver) NVIDIA_DRIVERS=$(MAKE_HOME)/emulator/gpu_stub; \
@@ -96,7 +97,7 @@ driver_gpu: gpu_stub
 pgpcard:
 	@echo "Building pgpcard driver for all kernel versions..."
 	@mkdir -p $(MAKE_HOME)/install
-	@$(foreach ver,$(LOC_VERS), \
+	@set -e; $(foreach ver,$(LOC_VERS), \
 		mkdir -p $(MAKE_HOME)/install/$(ver); \
 		$(MAKE) -C $(MAKE_HOME)/pgpcard/driver KVER=$(ver) clean; \
 		$(MAKE) -C $(MAKE_HOME)/pgpcard/driver KVER=$(ver); \
@@ -110,7 +111,7 @@ pgpcard:
 rce:
 	@echo "Building RCE modules..."
 	@mkdir -p $(MAKE_HOME)/install
-	@$(foreach d,$(RCE_DIRS), \
+	@set -e; $(foreach d,$(RCE_DIRS), \
 		mkdir -p $(MAKE_HOME)/install/$(shell make -C $(d) -s kernelversion).$(ARCH); \
 		make -C $(MAKE_HOME)/rce_stream/driver KDIR=$(d) clean; \
 		make -C $(MAKE_HOME)/rce_stream/driver KDIR=$(d); \
