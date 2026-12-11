@@ -201,14 +201,14 @@ void *runRead(void *t) {
    uint32_t        vc;
    uint32_t        rxLane;
    uint32_t        rxVc;
-   uint32_t        rxErr;
+   uint32_t        rxErr = 0;
    uint32_t        rxDest;
    uint64_t        mask;
    int32_t         fd;
    void **         dmaBuffers;
    uint32_t        dmaSize;
    uint32_t        dmaCount;
-   uint32_t        dmaIndex;
+   uint32_t        dmaIndex = 0;
    bool            idxEn;
 
    PrbsData        prbs(32, 4, 1, 2, 6, 31);
@@ -268,7 +268,7 @@ void *runRead(void *t) {
       if (ret != 0) {
          if (idxEn) {
             ret = dmaReadIndex(fd, &dmaIndex, NULL, &rxErr, &rxDest);
-            data = dmaBuffers[dmaIndex];
+            if (ret > 0) data = dmaBuffers[dmaIndex];
          } else {
             ret = dmaRead(fd, data, maxSize, NULL, &rxErr, &rxDest);
          }
