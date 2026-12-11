@@ -99,9 +99,9 @@ Verify
    lsmod | grep datadev
    lsmod | grep nvidia
 
-Then verify GPUDirect firmware support from C:
+Then verify GPUDirect firmware support from C++:
 
-.. code-block:: c
+.. code-block:: cpp
 
    #include <GpuAsync.h>
 
