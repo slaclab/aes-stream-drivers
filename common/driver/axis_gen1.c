@@ -210,7 +210,8 @@ int AxisG1_Init(struct DmaDevice *dev) {
    }
 
    // Set dest mask
-   memset(dev->destMask, 0xFF, DMA_MASK_SIZE);
+   memset(dev->destMask, 0, DMA_MASK_SIZE);
+   memset(dev->destMask, 0xFF, 32);  // 8-bit tDest
    dev_info(dev->device, "Init: Found Version 1 Device.\n");
    return 0;
 }

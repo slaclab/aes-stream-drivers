@@ -682,7 +682,7 @@ ssize_t Dma_Read(struct file *filp, __user char *buffer, size_t count, loff_t *f
 
    // Check that we can actually access the user buffers
 #if LINUX_VERSION_CODE < KERNEL_VERSION(5, 0, 0)
-   if (!access_ok(buffer, rCnt * sizeof(struct DmaReadData), VERIFY_WRITE)) {
+   if (!access_ok(VERIFY_WRITE, buffer, rCnt * sizeof(struct DmaReadData))) {
 #else
    if (!access_ok(buffer, rCnt * sizeof(struct DmaReadData))) {
 #endif
@@ -908,7 +908,7 @@ static ssize_t Dma_Ret_Indexes(struct file *filp, uint32_t cmd, __user void* arg
 
    // Ensure the buffer is readable
 #if LINUX_VERSION_CODE < KERNEL_VERSION(5, 0, 0)
-   if (!access_ok(arg, cnt * sizeof(uint32_t), VERIFY_READ)) {
+   if (!access_ok(VERIFY_READ, arg, cnt * sizeof(uint32_t))) {
 #else
    if (!access_ok(arg, cnt * sizeof(uint32_t))) {
 #endif
@@ -1677,8 +1677,12 @@ static __iomem void *Dma_RegPtr(struct DmaDevice *dev, uint64_t address) {
       return dev->bar2Base + offset;
    }
 
+   // rwSize is derived from the fixed register map rather than the probed
+   // BAR length, so a device with a smaller BAR0 (the emulator) is bounded
+   // by baseSize as well, as in Dma_Mmap()
    if (((dev->base + address) < dev->rwBase) ||
-       ((dev->base + address + 4) > (dev->rwBase + dev->rwSize))) {
+       ((dev->base + address + 4) > (dev->rwBase + dev->rwSize)) ||
+       ((address + 4) > dev->baseSize)) {
       return NULL;
    }
    return dev->base + address;

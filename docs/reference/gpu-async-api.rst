@@ -4,7 +4,8 @@ GPU Async API
 User-space API reference for GPU asynchronous (GPUDirect RDMA) support.
 The interface is split across three headers in ``include/``:
 
-* ``GpuAsync.h``: low-level ioctl wrappers (C-callable).
+* ``GpuAsync.h``: low-level ioctl wrappers (C-style inline functions;
+  C++ only, since it includes ``DmaDriver.h``, which uses ``std::string``).
 * ``GpuAsyncUser.h``: ``GpuAsyncCoreRegs``, a thin C++ wrapper over the
   mapped GpuAsyncCore register block that hides offset and behavior
   differences between V1 and V4 firmware.
@@ -27,10 +28,10 @@ The interface is split across three headers in ``include/``:
 Ioctl Wrappers (GpuAsync.h)
 ---------------------------
 
-C wrappers around the GpuAsync ioctls (``GPU_Add_Nvidia_Memory``,
+C-style wrappers around the GpuAsync ioctls (``GPU_Add_Nvidia_Memory``,
 ``GPU_Is_Gpu_Async_Supp``, ``GPU_Get_Gpu_Async_Ver``,
-``GPU_Get_Max_Buffers``, etc.; see :doc:`ioctl-table`). Safe to use from
-either C or C++ code. ``gpuGetGpuAsyncVersion`` and ``gpuGetMaxBuffers``
+``GPU_Get_Max_Buffers``, etc.; see :doc:`ioctl-table`).
+``gpuGetGpuAsyncVersion`` and ``gpuGetMaxBuffers``
 return ``ssize_t`` so kernel-level ioctl failures (``-1`` with ``errno``
 set) are representable without wraparound; callers must check for a
 negative return before using the value.

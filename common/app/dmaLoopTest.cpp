@@ -102,7 +102,7 @@ class RunData {
       uint32_t     fuser;
       uint32_t     luser;
       uint32_t     count;
-      uint32_t     total;
+      uint64_t     total;
       uint32_t     prbErr;
       uint32_t     pause;
       char         id[10];
@@ -452,7 +452,7 @@ int main(int argc, char **argv) {
       printf("\n TxFreq:");
       for (x=0; x < dCount; x++) printf(" %15u (%.2f kHz)", txData[x]->count-lastTx[x], (txData[x]->count-lastTx[x]) / 1000.);
       printf("\nTxBytes:");
-      for (x=0; x < dCount; x++) printf(" %15u (%.2f MB)", txData[x]->total, txData[x]->total / 1000000.);
+      for (x=0; x < dCount; x++) printf(" %15" PRIu64 " (%.2f MB)", txData[x]->total, txData[x]->total / 1000000.);
       printf("\n TxRate:");
 
       totTx = 0;
@@ -471,7 +471,7 @@ int main(int argc, char **argv) {
       printf("\n RxFreq:");
       for (x=0; x < dCount; x++) printf(" %15u (%.2f kHz)", rxData[x]->count-lastRx[x], (rxData[x]->count-lastRx[x]) / 1000.);
       printf("\nRxBytes:");
-      for (x=0; x < dCount; x++) printf(" %15u (%.2f MB)", rxData[x]->total, rxData[x]->total / 1000000.);
+      for (x=0; x < dCount; x++) printf(" %15" PRIu64 " (%.2f MB)", rxData[x]->total, rxData[x]->total / 1000000.);
 
       if ( !args.prbsDis ) {
          printf("\n PrbErr:");

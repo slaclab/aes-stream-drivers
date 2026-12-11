@@ -19,6 +19,7 @@
 #include <unistd.h>
 #include <stdio.h>
 #include <string.h>
+#include <errno.h>
 #include <fcntl.h>
 #include <stdlib.h>
 #include <argp.h>
@@ -96,7 +97,12 @@ int main(int argc, char **argv) {
       printf("Error opening %s\n", args.path);
       return(1);
    }
-   pgpGetInfo(s, &info);
+   memset(&info, 0, sizeof(info));
+   if (pgpGetInfo(s, &info) < 0) {
+      printf("Failed to read card info from %s: %s\n", args.path, strerror(errno));
+      close(s);
+      return(1);
+   }
 
    // dmaSetMask takes one bit per destination (dest = lane*4 + vc),
    // so expand the per-lane mask across every VC the card supports.

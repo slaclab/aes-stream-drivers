@@ -22,6 +22,7 @@
 #include <termios.h>
 #include <fcntl.h>
 #include <string.h>
+#include <errno.h>
 #include <stdlib.h>
 #include <argp.h>
 #include <PgpDriver.h>
@@ -81,7 +82,12 @@ int main(int argc, char **argv) {
       printf("Error opening %s\n", args.path);
       return(1);
    }
-   pgpGetInfo(s, &info);
+   memset(&info, 0, sizeof(info));
+   if (pgpGetInfo(s, &info) < 0) {
+      printf("Failed to read card info from %s: %s\n", args.path, strerror(errno));
+      close(s);
+      return(1);
+   }
 
    for (x = 0; x < 8; x++) {
       if (((1 << x) & info.laneMask & args.lane) != 0) {
