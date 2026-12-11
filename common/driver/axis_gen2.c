@@ -546,7 +546,15 @@ int AxisG2_Init(struct DmaDevice *dev) {
    writel(0x0, &(reg->dropEnable));
 
    // Set IRQ holdoff time and timeout if supported by hardware version
-   if ( dev->version >= 3 ) writel(dev->cfgIrqHold, &(reg->irqHoldOff));
+   if ( dev->version >= 3 ) {
+      // The firmware holdoff register is 16 bits wide
+      x = dev->cfgIrqHold;
+      if ( x > 0xFFFF ) {
+         x = 0xFFFF;
+         dev_warn(dev->device, "Init: cfgIrqHold=%u exceeds the 16-bit holdoff register, using %u.\n", dev->cfgIrqHold, x);
+      }
+      writel(x, &(reg->irqHoldOff));
+   }
    if ( dev->version >= 5 ) writel(dev->cfgTimeout, &(reg->timeout));
 
    // Push RX buffers to hardware and map. A per-buffer map failure means
