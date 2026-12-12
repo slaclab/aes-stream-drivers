@@ -15,7 +15,7 @@
 # contained in the LICENSE.txt file.
 # -----------------------------------------------------------------------------
 # Sweeps three IRQ-related module parameters: cfgIrqHold=1 (minimum
-# coalescing), cfgIrqHold=100000 (heavy coalescing), and cfgIrqDis=1
+# coalescing), cfgIrqHold=65535 (heavy coalescing), and cfgIrqDis=1
 # (polled mode). Each sub-test reloads datadev, runs dmaLoopTest for 5s,
 # and verifies PRBS integrity + clean dmesg.
 #
@@ -213,8 +213,8 @@ run_three_irq_subtests() {
    local mode_label="$1"
    run_irq_subtest "${mode_label}/cfgIrqHold=1" \
       cfgTxCount=64 cfgRxCount=64 cfgSize=65536 cfgIrqHold=1      cfgDebug=1
-   run_irq_subtest "${mode_label}/cfgIrqHold=100000" \
-      cfgTxCount=64 cfgRxCount=64 cfgSize=65536 cfgIrqHold=100000 cfgDebug=1
+   run_irq_subtest "${mode_label}/cfgIrqHold=65535" \
+      cfgTxCount=64 cfgRxCount=64 cfgSize=65536 cfgIrqHold=65535  cfgDebug=1
    run_irq_subtest "${mode_label}/polled" \
       cfgTxCount=64 cfgRxCount=64 cfgSize=65536 cfgIrqDis=1      cfgDebug=1
 }
