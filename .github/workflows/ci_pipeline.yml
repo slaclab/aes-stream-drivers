@@ -463,6 +463,7 @@ jobs:
   # Builds real installable DKMS packages per target:
   #   * ubuntu-22.04  -> .deb
   #   * ubuntu-24.04  -> .deb
+  #   * ubuntu-26.04  -> .deb
   #   * rockylinux-9  -> .rpm
   # for both the CPU (datadev) and GPU (datadev-gpu) driver variants, then
   # uploads each built package to the GitHub release.
@@ -481,13 +482,16 @@ jobs:
       fail-fast: false
       matrix:
         driver_type: [cpu, gpu]
-        target_env: [ubuntu-22.04, ubuntu-24.04, rockylinux-9]
+        target_env: [ubuntu-22.04, ubuntu-24.04, ubuntu-26.04, rockylinux-9]
         include:
           - target_env: ubuntu-22.04
             container_image: "ubuntu:22.04"
             pkg_format: "deb"
           - target_env: ubuntu-24.04
             container_image: "ubuntu:24.04"
+            pkg_format: "deb"
+          - target_env: ubuntu-26.04
+            container_image: "ubuntu:26.04"
             pkg_format: "deb"
           - target_env: rockylinux-9
             container_image: "rockylinux:9"

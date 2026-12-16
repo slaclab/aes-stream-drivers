@@ -47,7 +47,7 @@ Phase 2 passes:
        DKMS tarballs (tags only)
    * - 6
      - Distribution Packages
-     - Builds installable DKMS ``.deb`` (Ubuntu 22.04/24.04) and ``.rpm``
+     - Builds installable DKMS ``.deb`` (Ubuntu 22.04/24.04/26.04) and ``.rpm``
        (Rocky Linux 9) packages for both variants (tags only)
 
 
