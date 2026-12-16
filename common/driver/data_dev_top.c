@@ -751,7 +751,7 @@ module_param(cfgCont, int, 0);
 MODULE_PARM_DESC(cfgCont, "RX continue enable");
 
 module_param(cfgIrqHold, int, 0);
-MODULE_PARM_DESC(cfgIrqHold, "IRQ Holdoff");
+MODULE_PARM_DESC(cfgIrqHold, "IRQ Holdoff (0 to 65535 clock cycles)");
 
 module_param(cfgIrqDis, int, 0);
 MODULE_PARM_DESC(cfgIrqDis, "IRQ Disable");

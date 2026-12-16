@@ -23,7 +23,8 @@ ARCH ?= arm
 
 # Discover the local kernel versions
 ifeq ($(LOC_VERS),)
-LOC_VERS := $(wildcard /lib/modules/*/build)
+LOC_VERS := $(wildcard /lib/modules/*/build/Makefile)
+LOC_VERS := $(patsubst %/,%,$(dir $(LOC_VERS)))
 LOC_VERS := $(patsubst %/,%,$(dir $(LOC_VERS)))
 LOC_VERS := $(notdir $(LOC_VERS))
 endif
@@ -50,39 +51,47 @@ app:
 driver:
 	@echo "Building drivers for all kernel versions..."
 	@mkdir -p $(MAKE_HOME)/install
-	@$(foreach ver,$(LOC_VERS), \
-		mkdir -p $(MAKE_HOME)/install/$(ver); \
-		$(MAKE) -C $(MAKE_HOME)/data_dev/driver KVER=$(ver) clean; \
-		$(MAKE) -C $(MAKE_HOME)/data_dev/driver KVER=$(ver); \
-		scp $(MAKE_HOME)/data_dev/driver/*.ko $(MAKE_HOME)/install/$(ver); \
-	)
+	@failed=""; $(foreach ver,$(LOC_VERS), \
+		mkdir -p $(MAKE_HOME)/install/$(ver) && \
+		$(MAKE) -C $(MAKE_HOME)/data_dev/driver KVER=$(ver) clean && \
+		$(MAKE) -C $(MAKE_HOME)/data_dev/driver KVER=$(ver) && \
+		scp $(MAKE_HOME)/data_dev/driver/*.ko $(MAKE_HOME)/install/$(ver) || \
+		failed="$$failed $(ver)"; \
+	) \
+	if [ -n "$$failed" ]; then echo "ERROR: datadev driver build failed for:$$failed" >&2; exit 1; fi
 
 # Build emulator module for each discovered kernel version
 emulator:
 	@echo "Building emulator module..."
-	@$(foreach ver,$(LOC_VERS), \
-		$(MAKE) -C $(MAKE_HOME)/emulator/driver KVER=$(ver) clean; \
-		$(MAKE) -C $(MAKE_HOME)/emulator/driver KVER=$(ver); \
-	)
+	@failed=""; $(foreach ver,$(LOC_VERS), \
+		$(MAKE) -C $(MAKE_HOME)/emulator/driver KVER=$(ver) clean && \
+		$(MAKE) -C $(MAKE_HOME)/emulator/driver KVER=$(ver) || \
+		failed="$$failed $(ver)"; \
+	) \
+	if [ -n "$$failed" ]; then echo "ERROR: emulator build failed for:$$failed" >&2; exit 1; fi
 
 # Build nvidia_p2p_stub module for each discovered kernel version
 gpu_stub:
 	@echo "Building nvidia_p2p_stub module..."
-	@$(foreach ver,$(LOC_VERS), \
-		$(MAKE) -C $(MAKE_HOME)/emulator/gpu_stub KVER=$(ver) clean; \
-		$(MAKE) -C $(MAKE_HOME)/emulator/gpu_stub KVER=$(ver); \
-	)
+	@failed=""; $(foreach ver,$(LOC_VERS), \
+		$(MAKE) -C $(MAKE_HOME)/emulator/gpu_stub KVER=$(ver) clean && \
+		$(MAKE) -C $(MAKE_HOME)/emulator/gpu_stub KVER=$(ver) || \
+		failed="$$failed $(ver)"; \
+	) \
+	if [ -n "$$failed" ]; then echo "ERROR: nvidia_p2p_stub build failed for:$$failed" >&2; exit 1; fi
 
 # Build datadev driver with DATA_GPU=1 using nvidia_p2p_stub as NVIDIA_DRIVERS
 driver_gpu: gpu_stub
 	@echo "Building datadev driver with GPU support..."
 	@mkdir -p $(MAKE_HOME)/install
-	@$(foreach ver,$(LOC_VERS), \
-		mkdir -p $(MAKE_HOME)/install/$(ver); \
-		$(MAKE) -C $(MAKE_HOME)/data_dev/driver KVER=$(ver) clean; \
-		$(MAKE) -C $(MAKE_HOME)/data_dev/driver KVER=$(ver) NVIDIA_DRIVERS=$(MAKE_HOME)/emulator/gpu_stub; \
-		scp $(MAKE_HOME)/data_dev/driver/*.ko $(MAKE_HOME)/install/$(ver); \
-	)
+	@failed=""; $(foreach ver,$(LOC_VERS), \
+		mkdir -p $(MAKE_HOME)/install/$(ver) && \
+		$(MAKE) -C $(MAKE_HOME)/data_dev/driver KVER=$(ver) clean && \
+		$(MAKE) -C $(MAKE_HOME)/data_dev/driver KVER=$(ver) NVIDIA_DRIVERS=$(MAKE_HOME)/emulator/gpu_stub && \
+		scp $(MAKE_HOME)/data_dev/driver/*.ko $(MAKE_HOME)/install/$(ver) || \
+		failed="$$failed $(ver)"; \
+	) \
+	if [ -n "$$failed" ]; then echo "ERROR: datadev GPU driver build failed for:$$failed" >&2; exit 1; fi
 
 # Build the pgpcard driver and applications for each discovered kernel version.
 # Serves legacy PGP Gen2 (1a4a:2000) and Gen3 (1a4a:2020) cards. Kept separate
@@ -96,12 +105,14 @@ driver_gpu: gpu_stub
 pgpcard:
 	@echo "Building pgpcard driver for all kernel versions..."
 	@mkdir -p $(MAKE_HOME)/install
-	@$(foreach ver,$(LOC_VERS), \
-		mkdir -p $(MAKE_HOME)/install/$(ver); \
-		$(MAKE) -C $(MAKE_HOME)/pgpcard/driver KVER=$(ver) clean; \
-		$(MAKE) -C $(MAKE_HOME)/pgpcard/driver KVER=$(ver); \
-		scp $(MAKE_HOME)/pgpcard/driver/*.ko $(MAKE_HOME)/install/$(ver); \
-	)
+	@failed=""; $(foreach ver,$(LOC_VERS), \
+		mkdir -p $(MAKE_HOME)/install/$(ver) && \
+		$(MAKE) -C $(MAKE_HOME)/pgpcard/driver KVER=$(ver) clean && \
+		$(MAKE) -C $(MAKE_HOME)/pgpcard/driver KVER=$(ver) && \
+		scp $(MAKE_HOME)/pgpcard/driver/*.ko $(MAKE_HOME)/install/$(ver) || \
+		failed="$$failed $(ver)"; \
+	) \
+	if [ -n "$$failed" ]; then echo "ERROR: pgpcard driver build failed for:$$failed" >&2; exit 1; fi
 	@echo "Building pgpcard applications..."
 	@$(MAKE) -C $(MAKE_HOME)/pgpcard/app clean
 	@$(MAKE) -C $(MAKE_HOME)/pgpcard/app
@@ -110,12 +121,14 @@ pgpcard:
 rce:
 	@echo "Building RCE modules..."
 	@mkdir -p $(MAKE_HOME)/install
-	@$(foreach d,$(RCE_DIRS), \
-		mkdir -p $(MAKE_HOME)/install/$(shell make -C $(d) -s kernelversion).$(ARCH); \
-		make -C $(MAKE_HOME)/rce_stream/driver KDIR=$(d) clean; \
-		make -C $(MAKE_HOME)/rce_stream/driver KDIR=$(d); \
-		scp $(MAKE_HOME)/rce_stream/driver/*.ko $(MAKE_HOME)/install/$(shell make -C $(d) -s kernelversion).$(ARCH)/; \
-		make -C $(MAKE_HOME)/rce_memmap/driver KDIR=$(d) clean; \
-		make -C $(MAKE_HOME)/rce_memmap/driver KDIR=$(d); \
-		scp $(MAKE_HOME)/rce_memmap/driver/*.ko $(MAKE_HOME)/install/$(shell make -C $(d) -s kernelversion).$(ARCH)/; \
-	)
+	@failed=""; $(foreach d,$(RCE_DIRS), \
+		mkdir -p $(MAKE_HOME)/install/$(shell make -C $(d) -s kernelversion).$(ARCH) && \
+		make -C $(MAKE_HOME)/rce_stream/driver KDIR=$(d) clean && \
+		make -C $(MAKE_HOME)/rce_stream/driver KDIR=$(d) && \
+		scp $(MAKE_HOME)/rce_stream/driver/*.ko $(MAKE_HOME)/install/$(shell make -C $(d) -s kernelversion).$(ARCH)/ && \
+		make -C $(MAKE_HOME)/rce_memmap/driver KDIR=$(d) clean && \
+		make -C $(MAKE_HOME)/rce_memmap/driver KDIR=$(d) && \
+		scp $(MAKE_HOME)/rce_memmap/driver/*.ko $(MAKE_HOME)/install/$(shell make -C $(d) -s kernelversion).$(ARCH)/ || \
+		failed="$$failed $(d)"; \
+	) \
+	if [ -n "$$failed" ]; then echo "ERROR: RCE build failed for:$$failed" >&2; exit 1; fi

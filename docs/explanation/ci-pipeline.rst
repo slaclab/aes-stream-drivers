@@ -444,7 +444,7 @@ The combined Phase 2 + Phase 3 coverage across all distributions:
    * - IRQ modes
      - 12
      - ``emu_irq_mode`` {intx, msi, msix} sweep (CPU phase). Each mode
-       runs cfgIrqHold=1, cfgIrqHold=100000, and polled (cfgIrqDis=1),
+       runs cfgIrqHold=1, cfgIrqHold=65535, and polled (cfgIrqDis=1),
        plus a probe-cascade assertion that ``datadev`` selected the
        matching INTx / MSI / MSI-X path. Not run in the GitHub GPU phase
        (``test-gpu.sh``); the local ``tests/vm_inside_gpu.sh`` runner

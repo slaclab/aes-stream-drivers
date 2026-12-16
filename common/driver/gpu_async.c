@@ -693,6 +693,9 @@ void Gpu_Show(struct seq_file *s, struct DmaDevice *dev) {
       return;
    }
 
+   // The count registers hold the 0-based last index, so they read 0 with no
+   // buffers as well as with one. The firmware readback (+1) is printed with
+   // the number of buffers the driver has registered next to it.
    u32 readBuffCnt = 0;
    u32 writeBuffCnt = 0;
    u32 writeEnable = 0;
@@ -717,9 +720,9 @@ void Gpu_Show(struct seq_file *s, struct DmaDevice *dev) {
    seq_printf(s, "    GpuAsyncCore Offset : 0x%X\n", data->offset);
    seq_printf(s, "   GpuAsyncCore Version : %d\n", data->version);
    seq_printf(s, "            Max Buffers : %u\n", maxBuffers);
-   seq_printf(s, "     Write Buffer Count : %u\n", writeBuffCnt);
+   seq_printf(s, "     Write Buffer Count : %u (%u registered)\n", writeBuffCnt, data->writeBuffers.count);
    seq_printf(s, "           Write Enable : %u\n", writeEnable);
-   seq_printf(s, "      Read Buffer Count : %u\n", readBuffCnt);
+   seq_printf(s, "      Read Buffer Count : %u (%u registered)\n", readBuffCnt, data->readBuffers.count);
    seq_printf(s, "            Read Enable : %u\n", readEnable);
    seq_printf(s, "         RX Frame Count : %u\n", readGpuAsyncReg(data->base, &GpuAsyncReg_RxFrameCnt));
    seq_printf(s, "         TX Frame Count : %u\n", readGpuAsyncReg(data->base, &GpuAsyncReg_TxFrameCnt));
