@@ -83,18 +83,19 @@ prints the commands to run rather than elevating silently.
    --privileged --security-opt label=disable -v /mnt/aes-stream-drivers:/src:ro`.
    Each cell first copies the read-only share into a container-local
    `/work` (`cp -a /src/. /work/`) and builds there.
-   The matrix (`CPU_CELLS[]` in `run_matrix.sh`) spans five distros:
+   The matrix (`CPU_CELLS[]` in `run_matrix.sh`) spans six distros:
    `ubuntu:24.04` in both build-only (`load_test=0`) and load-test
-   (`load_test=1`) modes, plus `ubuntu:22.04`, `rockylinux:9`,
-   `debian:experimental` and `fedora:rawhide` in load-test mode. Each cell's
+   (`load_test=1`) modes, `ubuntu:22.04` build-only, plus `ubuntu:26.04`,
+   `rockylinux:9`, `debian:experimental` and `fedora:rawhide` in load-test
+   mode. Each cell's
    stdout+stderr is teed into
    `logs/<YYYYMMDD-HHMMSS>/<sanitized-container>/<phase>-<mode>.log`.
-8. **GPU matrix execution** (`--matrix`): the same five distros
+8. **GPU matrix execution** (`--matrix`): the same six distros
    (`GPU_CELLS[]`) through the GPU script chain, after the CPU matrix
-   completes. `ubuntu:24.04` runs in both modes, `debian:experimental` and
-   `fedora:rawhide` in load-test mode, `ubuntu:22.04` and `rockylinux:9`
-   build-only.
-9. **pgpcard matrix execution** (`--matrix`): the same five distros
+   completes. `ubuntu:24.04` runs in both modes, `ubuntu:26.04`,
+   `debian:experimental` and `fedora:rawhide` in load-test mode,
+   `ubuntu:22.04` and `rockylinux:9` build-only.
+9. **pgpcard matrix execution** (`--matrix`): the same six distros
    (`PGP_CELLS[]`), all build-only. See the `PGP_CELLS` comment in
    `run_matrix.sh` for why no pgpcard cell loads modules.
 

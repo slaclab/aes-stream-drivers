@@ -57,7 +57,8 @@ local harness instead pins the flag per cell: each entry in `CPU_CELLS`,
 | Container | CPU | GPU | PGP |
 |-----------|-----|-----|-----|
 | ubuntu:24.04 | build-only and load-test (two cells) | build-only and load-test (two cells) | build-only |
-| ubuntu:22.04 | load-test | build-only | build-only |
+| ubuntu:26.04 | load-test | load-test | build-only |
+| ubuntu:22.04 | build-only | build-only | build-only |
 | rockylinux:9 | load-test | build-only | build-only |
 | debian:experimental | load-test | load-test | build-only |
 | fedora:rawhide | load-test | load-test | build-only |

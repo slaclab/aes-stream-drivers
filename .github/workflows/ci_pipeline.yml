@@ -3,8 +3,8 @@
 # ----------------------------------------------------------------------------
 # Complete CI/CD pipeline with sequential phases:
 #  Phase 1: Documentation & Linting
-#  Phase 2: CPU Testing (5 distros in parallel) → waits for Phase 1
-#  Phase 3: GPU Testing (5 distros in parallel) → waits for Phase 2
+#  Phase 2: CPU Testing (6 distros in parallel) → waits for Phase 1
+#  Phase 3: GPU Testing (6 distros in parallel) → waits for Phase 2
 #  Phase 4: Release Generation → waits for Phase 3
 #  Phase 5: DKMS Source Tarball Builds + Uploads (cpu, gpu) → waits for Phase 4
 #  Phase 6: Distribution Packages (.deb/.rpm) + Uploads → waits for Phase 5
@@ -65,7 +65,7 @@ jobs:
           find . -name '*.h' -o -name '*.cpp' -o -name '*.c' | xargs cpplint
 
   # ==========================================================================
-  # Phase 2: CPU Testing (5 distros in parallel)
+  # Phase 2: CPU Testing (6 distros in parallel)
   # Waits for Phase 1 to complete
   # Uses modular scripts from scripts/ci/
   # ==========================================================================
@@ -86,8 +86,12 @@ jobs:
           # bind-mounts: host kernel headers visible inside every container
           - container: "ubuntu:24.04"
             load_test: true
-          - container: "ubuntu:22.04"
+          - container: "ubuntu:26.04"
             load_test: true
+          # Build-only: 22.04 has no gcc-13 to match the runner kernel, so it
+          # can never host-match and load. Ubuntu 22.04 reaches EOL May 2027.
+          - container: "ubuntu:22.04"
+            load_test: false
           - container: "rockylinux:9"
             load_test: true
           - container: "debian:experimental"
@@ -168,7 +172,7 @@ jobs:
         run: dmesg || echo "dmesg not available (expected in container)"
 
   # ==========================================================================
-  # Phase 3: GPU Testing (5 distros in parallel)
+  # Phase 3: GPU Testing (6 distros in parallel)
   # Waits for Phase 2 (all CPU tests) to complete
   # Uses modular scripts from scripts/ci/
   # ==========================================================================
@@ -193,8 +197,12 @@ jobs:
           # bind-mounts: host kernel headers visible inside every container
           - container: "ubuntu:24.04"
             load_test: true
-          - container: "ubuntu:22.04"
+          - container: "ubuntu:26.04"
             load_test: true
+          # Build-only: 22.04 has no gcc-13 to match the runner kernel, so it
+          # can never host-match and load. Ubuntu 22.04 reaches EOL May 2027.
+          - container: "ubuntu:22.04"
+            load_test: false
           - container: "rockylinux:9"
             load_test: true
           - container: "debian:experimental"
@@ -301,8 +309,12 @@ jobs:
         include:
           - container: "ubuntu:24.04"
             load_test: true
-          - container: "ubuntu:22.04"
+          - container: "ubuntu:26.04"
             load_test: true
+          # Build-only: 22.04 has no gcc-13 to match the runner kernel, so it
+          # can never host-match and load. Ubuntu 22.04 reaches EOL May 2027.
+          - container: "ubuntu:22.04"
+            load_test: false
           - container: "rockylinux:9"
             load_test: true
           - container: "debian:experimental"
