@@ -504,10 +504,10 @@ bash scripts/run_ci_parity.sh --no-hang-repro --matrix
 ```
 
 Runs the full CPU + GPU matrix: Ubuntu 24.04 in both build-only and
-load-test mode, plus Ubuntu 22.04, Rocky 9, Debian experimental and Fedora
-rawhide in the modes listed in `CPU_CELLS` / `GPU_CELLS` of `run_matrix.sh`
-(load-test only for the CPU phase; 22.04 and Rocky 9 are build-only for the
-GPU phase). Takes
+load-test mode, plus Ubuntu 26.04, Ubuntu 22.04, Rocky 9, Debian experimental
+and Fedora rawhide in the modes listed in `CPU_CELLS` / `GPU_CELLS` of
+`run_matrix.sh` (22.04 is build-only in both phases; Rocky 9 is build-only
+for the GPU phase). Takes
 ~20-30 minutes. Use this **before finalizing a phase or PR**, not during
 iteration — single-cell runs are the fast path.
 
@@ -600,14 +600,14 @@ sequential).
 
 ### Sequential mode (single VM, lower resource usage)
 
-To cover all 5 distros × 2 phases (CPU + GPU) = 10 cells sequentially:
+To cover all 6 distros × 2 phases (CPU + GPU) = 12 cells sequentially:
 
 ```bash
 # Sequential CPU matrix:
 bash scripts/ci-local/run_matrix.sh --phase cpu
 
 # Or manual loop for custom distro selection:
-DISTROS=("ubuntu:24.04" "ubuntu:22.04" "rockylinux:9" "debian:experimental" "fedora:rawhide")
+DISTROS=("ubuntu:24.04" "ubuntu:26.04" "ubuntu:22.04" "rockylinux:9" "debian:experimental" "fedora:rawhide")
 for phase in cpu gpu; do
    for distro in "${DISTROS[@]}"; do
       echo "=== $distro ($phase) ==="

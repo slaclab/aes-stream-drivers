@@ -1,7 +1,7 @@
 CI Pipeline and Test Coverage
 =============================
 
-The aes-stream-drivers CI pipeline validates every push across five Linux
+The aes-stream-drivers CI pipeline validates every push across six Linux
 distributions, two driver configurations (CPU and GPU), and multiple test
 dimensions. The pipeline runs on GitHub Actions using the ``ubuntu-24.04``
 runner with its ``6.17.0-xxxx-azure`` kernel, and can be reproduced locally
@@ -28,15 +28,15 @@ Phase 2 passes:
        cpplint C/C++ lint
    * - 2
      - CPU Testing
-     - Build and test the CPU-only driver across 5 distros in parallel
+     - Build and test the CPU-only driver across 6 distros in parallel
    * - 3
      - GPU Testing
      - Build and test the GPU driver (with emulator + p2p stub) across
-       5 distros in parallel
+       6 distros in parallel
    * - 3b
      - pgpcard Testing
      - Build the legacy pgpcard driver and its applications, check
-       application argument parsing, and load/unload the module across 5
+       application argument parsing, and load/unload the module across 6
        distros (no traffic tests, since CI has no PGP card)
    * - 4
      - Release Generation
@@ -54,7 +54,7 @@ Phase 2 passes:
 Distribution Matrix
 -------------------
 
-Both Phase 2 (CPU) and Phase 3 (GPU) run against five container images.
+Both Phase 2 (CPU) and Phase 3 (GPU) run against six container images.
 Each container runs ``--privileged`` with the host kernel's ``/lib/modules``
 and ``/usr/src`` bind-mounted, so ``insmod`` loads against the live Azure
 kernel regardless of the userspace distribution.
@@ -71,10 +71,15 @@ kernel regardless of the userspace distribution.
      - Yes
      - Yes
      - Primary platform; matches the GitHub Actions runner
+   * - ``ubuntu:26.04``
+     - Yes
+     - Yes
+     - Newest Ubuntu LTS; newer glibc and uutils coreutils userspace
    * - ``ubuntu:22.04``
-     - Yes
-     - Yes
-     - LTS compatibility; older glibc and toolchain
+     - No (build-only)
+     - No (build-only)
+     - Oldest supported LTS (EOL May 2027); builds against its own 5.15
+       headers, since it has no gcc-13 to match the runner kernel
    * - ``rockylinux:9``
      - Yes
      - Yes
@@ -88,8 +93,9 @@ kernel regardless of the userspace distribution.
      - Yes
      - Rawhide gcc/glibc; most aggressive compiler warnings
 
-All five distros run the build + load + test + unload sequence in both
-phases, followed by a DKMS smoke test. Load/test is gated at runtime on
+Every cell except ``ubuntu:22.04`` runs the build + load + test + unload
+sequence in both phases; ``ubuntu:22.04`` is build-only. All cells finish
+with a DKMS smoke test. Load/test is gated at runtime on
 ``CI_HOST_MATCH=1`` (container has the running host's kernel headers,
 either via bind-mount or package install). The DKMS step runs on every
 cell regardless of that gate, but it is a smoke test only
@@ -488,5 +494,5 @@ The combined Phase 2 + Phase 3 coverage across all distributions:
      - 3
      - Trailing whitespace, tab detection, cpplint
 
-**Total: ~95 individual test checks across 5 distributions x 2 test phases = 10 CI cells,
-plus 5 pgpcard build/argument-parsing/load cells in Phase 3b.**
+**Total: ~95 individual test checks across 6 distributions x 2 test phases = 12 CI cells,
+plus 6 pgpcard build/argument-parsing/load cells in Phase 3b.**

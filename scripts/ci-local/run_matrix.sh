@@ -50,13 +50,14 @@ source "$SCRIPT_DIR/lib/common.sh"
 # CPU: ci_pipeline.yml Phase 2 (cpu_test) matrix.
 # GPU: ci_pipeline.yml Phase 3 (gpu_test) matrix.
 # PGP: ci_pipeline.yml pgp_test matrix.
-# All three share the same 5-distro shape. The trailing |0 or |1 is the
+# All three share the same 6-distro shape. The trailing |0 or |1 is the
 # load_test flag for that cell; see each array for which cells load modules.
 # ----------------------------------------------------------------------------
 CPU_CELLS=(
    "ubuntu:24.04|0"
    "ubuntu:24.04|1"
-   "ubuntu:22.04|1"
+   "ubuntu:26.04|1"
+   "ubuntu:22.04|0"
    "rockylinux:9|1"
    "debian:experimental|1"
    "fedora:rawhide|1"
@@ -65,6 +66,7 @@ CPU_CELLS=(
 GPU_CELLS=(
    "ubuntu:24.04|0"
    "ubuntu:24.04|1"
+   "ubuntu:26.04|1"
    "ubuntu:22.04|0"
    "rockylinux:9|0"
    "debian:experimental|1"
@@ -98,6 +100,7 @@ GPU_CELLS=(
 # branches in common/driver/dma_common.c.
 PGP_CELLS=(
    "ubuntu:24.04|0"
+   "ubuntu:26.04|0"
    "ubuntu:22.04|0"
    "rockylinux:9|0"
    "debian:experimental|0"
