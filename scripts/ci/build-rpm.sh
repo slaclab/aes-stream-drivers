@@ -33,6 +33,10 @@ DVER=$(sed -n "s/^PACKAGE_VERSION=//p" "${SRC}/dkms.conf" | tr -d '"')
 MVER=$(echo "${DVER}" | sed "s/^v//; s/-/./g")
 echo "PKG=${PKG} DKMS_VERSION=${DVER} META_VERSION=${MVER}"
 
+# datadev-dkms and datadev-gpu-dkms both install updates/dkms/datadev.ko, so
+# only one may be installed at a time.
+if [ "${PKG}" = "datadev-gpu-dkms" ]; then OTHER=datadev-dkms; else OTHER=datadev-gpu-dkms; fi
+
 mkdir -p ~/rpmbuild/{BUILD,RPMS,SOURCES,SPECS,BUILDROOT}
 
 cat > ~/rpmbuild/SPECS/datadev.spec <<SPEC
@@ -43,6 +47,7 @@ Summary:        AES Stream Drivers (datadev) DKMS module
 License:        SLAC
 BuildArch:      noarch
 Requires:       dkms
+Conflicts:      ${OTHER}
 
 %description
 DKMS source package for the ${PKG} kernel module, built for ${TARGET_ENV}.
