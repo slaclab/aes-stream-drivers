@@ -65,7 +65,9 @@ or persistently via ``/etc/modprobe.d/``.
      - ``10000``
      - Interrupt coalescing holdoff in hardware clock cycles. Higher values
        reduce interrupt rate at the cost of latency. Set to ``0`` to disable
-       coalescing.
+       coalescing. Valid range is ``0`` to ``65535``: the firmware holdoff
+       register is 16 bits wide, so larger values are clamped to ``65535``
+       with a warning in the kernel log.
    * - ``cfgIrqDis``
      - ``0``
      - Interrupt disable flag. ``1`` = disable hardware interrupts and use

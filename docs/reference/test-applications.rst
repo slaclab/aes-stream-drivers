@@ -306,7 +306,7 @@ Two scripts have no CI caller and are manual-only: ``test_gpu_ioctls.sh``
    * - ``test_irq_modes.sh``
      - Sweeps the emulator's ``emu_irq_mode`` (``intx`` / ``msi`` /
        ``msix``). For each mode it reloads ``datadev`` across
-       ``cfgIrqHold`` (1, 100000) and polled mode, verifies loopback +
+       ``cfgIrqHold`` (1, 65535) and polled mode, verifies loopback +
        PRBS integrity, then asserts that ``datadev``'s probe-time
        ``pci_alloc_irq_vectors`` cascade selected the matching interrupt
        type. The ``emu_irq_mode`` sweep is CPU-phase only; the GPU phase
