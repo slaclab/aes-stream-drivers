@@ -66,7 +66,7 @@ echo "==> dkms ldtarball / build / install"
 # case when re-running after a failure, so skip it then rather than abort.  Same
 # version means the same commit and therefore the same source -- unless the tree
 # is dirty, where the version cannot distinguish two different working states.
-if dkms status -m "$PKG" -v "$DVER" 2>/dev/null | grep -q .; then
+if [ -n "$(dkms status -m "$PKG" -v "$DVER" 2>/dev/null)" ]; then
     echo "    $PKG/$DVER is already registered; re-using its source tree"
     case "$DVER" in
         *-dirty) echo "    WARNING: version is -dirty, so the registered source may"
@@ -94,12 +94,12 @@ while IFS=/ read -r name version; do
 done
 
 echo "==> reloading the module"
-if lsmod | grep -q '^datadev '; then
+if grep -q '^datadev ' /proc/modules; then
     modprobe -r datadev            # not unconditional: fails if not loaded
     # Confirm rather than assume.  Something that reloads datadev on its own --
     # a datadev.service, an rc.local, a udev rule -- can put it straight back,
     # and then the modprobe below is a no-op and the old module stays resident.
-    if lsmod | grep -q '^datadev '; then
+    if grep -q '^datadev ' /proc/modules; then
         echo "ERROR: datadev is loaded again immediately after modprobe -r." >&2
         echo "       Something else is loading it; find and stop that first:"  >&2
         echo "         systemctl list-units '*datadev*'"                       >&2
