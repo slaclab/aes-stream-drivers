@@ -22,6 +22,7 @@
 #include <argp.h>
 #include <fcntl.h>
 #include <string.h>
+#include <errno.h>
 #include <stdlib.h>
 #include <PgpDriver.h>
 
@@ -67,8 +68,18 @@ int main(int argc, char **argv) {
       return(1);
    }
 
-   pgpGetInfo(s, &info);
-   pgpGetPci(s, &pciStatus);
+   memset(&info, 0, sizeof(info));
+   if (pgpGetInfo(s, &info) < 0) {
+      printf("Failed to read card info from %s: %s\n", args.path, strerror(errno));
+      close(s);
+      return(1);
+   }
+   memset(&pciStatus, 0, sizeof(pciStatus));
+   if (pgpGetPci(s, &pciStatus) < 0) {
+      printf("Failed to read PCI status from %s: %s\n", args.path, strerror(errno));
+      close(s);
+      return(1);
+   }
 
    printf("-------------- Card Info ------------------\n");
    printf("                 Type : 0x%.2x\n", info.type);

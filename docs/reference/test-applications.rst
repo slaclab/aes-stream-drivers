@@ -377,6 +377,16 @@ and is driven by ``scripts/ci/build-cpu.sh`` and ``build-gpu.sh``:
        ``ioctl()`` redirected to a recording shim and checks the mask value
        ``pgpSetMask()`` passes to ``dmaSetMask()`` for every (lane, VC);
        run by ``make -C emulator/driver/tests test``
+   * - ``gpu_async_regs_test``
+     - Compile-time checks (``static_assert``) of the version-selecting
+       offset macros in ``include/GpuAsyncRegs.h``: V1 layout for
+       GpuAsyncCore version 3, V4 layout for versions 4 and 5; built and
+       run by ``make -C emulator/driver/tests test``
+   * - ``dma_addmask_test``
+     - Checks ``dmaAddMaskBytes()`` in ``include/DmaDriver.h``: adding a
+       destination twice leaves its bit set without carrying into a
+       neighbour, and an out-of-range destination leaves the mask
+       unchanged; run by ``make -C emulator/driver/tests test``
    * - ``stub_mmap_test``
      - ``/dev/nvidia_p2p_stub_mem`` reserve + ``mmap()`` + pattern
        readback smoke test; run by ``scripts/ci/test-gpu.sh`` once the

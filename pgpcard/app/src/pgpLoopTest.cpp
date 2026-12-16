@@ -24,6 +24,7 @@
 #include <fcntl.h>
 #include <time.h>
 #include <string.h>
+#include <errno.h>
 #include <stdlib.h>
 #include <argp.h>
 #include <pthread.h>
@@ -201,14 +202,14 @@ void *runRead(void *t) {
    uint32_t        vc;
    uint32_t        rxLane;
    uint32_t        rxVc;
-   uint32_t        rxErr;
+   uint32_t        rxErr = 0;
    uint32_t        rxDest;
    uint64_t        mask;
    int32_t         fd;
    void **         dmaBuffers;
    uint32_t        dmaSize;
    uint32_t        dmaCount;
-   uint32_t        dmaIndex;
+   uint32_t        dmaIndex = 0;
    bool            idxEn;
 
    PrbsData        prbs(32, 4, 1, 2, 6, 31);
@@ -268,7 +269,7 @@ void *runRead(void *t) {
       if (ret != 0) {
          if (idxEn) {
             ret = dmaReadIndex(fd, &dmaIndex, NULL, &rxErr, &rxDest);
-            data = dmaBuffers[dmaIndex];
+            if (ret > 0) data = dmaBuffers[dmaIndex];
          } else {
             ret = dmaRead(fd, data, maxSize, NULL, &rxErr, &rxDest);
          }
@@ -327,8 +328,8 @@ int main(int argc, char **argv) {
    time_t        c_tme;
    time_t        l_tme;
    uint          vcCount;
-   uint          lastRx[32] = {};
-   uint          lastTx[32] = {};
+   uint64_t      lastRx[32] = {};
+   uint64_t      lastTx[32] = {};
    double        totRxRate;
    uint64_t      totRx;
    uint64_t      totTx;
@@ -349,7 +350,12 @@ int main(int argc, char **argv) {
       printf("Error opening %s\n", args.path);
       return(1);
    }
-   pgpGetInfo(s, &info);
+   memset(&info, 0, sizeof(info));
+   if (pgpGetInfo(s, &info) < 0) {
+      printf("Failed to read card info from %s: %s\n", args.path, strerror(errno));
+      close(s);
+      return(1);
+   }
 
    // Generating read threads
    vcCount = 0;
@@ -430,7 +436,7 @@ int main(int argc, char **argv) {
 
       totTx = 0;
       for (x = 0; x < vcCount; x++) {
-         printf(" %15e", ((double)(txData[x]->count-lastTx[x]) * 8.0 * (double)args.size) / (double)(c_tme-l_tme));
+         printf(" %15e", ((double)(txData[x]->count-lastTx[x]) * 8.0 * (double)txData[x]->size) / (double)(c_tme-l_tme));
          lastTx[x] = txData[x]->count;
          totTx    += txData[x]->count;
       }
@@ -454,7 +460,7 @@ int main(int argc, char **argv) {
       totRx     = 0;
       totPrb    = 0;
       for (x = 0; x < vcCount; x++) {
-         rxRate = ((double)(rxData[x]->count-lastRx[x]) * 8.0 * (double)args.size) / (double)(c_tme-l_tme);
+         rxRate = ((double)(rxData[x]->count-lastRx[x]) * 8.0 * (double)rxData[x]->size) / (double)(c_tme-l_tme);
          printf(" %15e", rxRate);
          totRxFreq += (rxData[x]->count-lastRx[x]);
          lastRx[x] = rxData[x]->count;

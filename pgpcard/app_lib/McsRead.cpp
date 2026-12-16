@@ -170,7 +170,7 @@ int32_t McsRead::next() {
       getline(file, line);
 
       // check for "start code"
-      if (line.at(0) != ':') {
+      if (line.empty() || line.at(0) != ':') {
          // show error message
          cout << "McsRead::next error = ";
          cout << "missing start code" << endl;

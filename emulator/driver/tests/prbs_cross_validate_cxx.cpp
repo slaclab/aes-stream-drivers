@@ -20,14 +20,20 @@
  *      (c) emu_prbs_gen_data(buf, 4096, seed) matches the
  *          [seed][length_words][flfsr...] frame layout for two
  *          additional non-zero seeds (0xCAFEBABE, 0xDEADBEEF) using
- *          the same userspace LFSR as (a).  This covers the seed
- *          space PrbsData cannot reach without private access.
+ *          the same userspace LFSR as (a), and PrbsData::processData
+ *          accepts each of those frames.  A non-zero seed is where the
+ *          library's taps are actually checked: at seed 0 the LFSR
+ *          stays 0 for any tap set.
  *
  *      (d) emu_prbs_gen_data(buf, 4096, 0xFFFFFFE9) succeeds.  The
  *          generator used to return (int)(sequence + 1u), which is
  *          -22 == -EINVAL at that sequence; gpu_engine's RX tick took
  *          it as a failure and stalled forever.  Asserting a 0 return
  *          here pins the plain 0/-errno contract.
+ *
+ *      (e) PrbsData in 16-bit mode (taps {1,2,4,15}) accepts the frames
+ *          its own genData produces.  No application in this repository
+ *          uses 16-bit mode, so this is its only coverage.
  *
  *    Any divergence at any iteration/byte causes the binary to exit
  *    non-zero after printing the exact mismatch site.  The program
@@ -95,8 +101,10 @@ static int compare_flfsr_1M(uint32_t seed) {
 }
 
 // Direct PrbsData::genData vs emu_prbs_gen_data byte-for-byte check at
-// seed=0 -- the only seed reachable without touching PrbsData's private
-// _sequence field.  This is the canonical must_have truth #3 gate.
+// seed=0, the seed a fresh PrbsData generates from.  The LFSR stays 0 at
+// this seed for any tap set, so this only checks the two header words
+// and the frame layout; compare_frame_at_seed() checks the taps against
+// the library.
 static int compare_frame_against_prbsdata(size_t size) {
    std::vector<uint8_t> kbuf(size, 0);
    std::vector<uint8_t> ubuf(size, 0);
@@ -145,9 +153,11 @@ static int compare_frame_against_prbsdata(size_t size) {
    return 0;
 }
 
-// Arbitrary-seed frame-layout check using the userspace LFSR reference
-// (PrbsData cannot be primed to a non-zero seed without private access).
-// Covers truth #3's intent for seeds the library cannot reach.
+// Arbitrary-seed frame check.  The kernel frame is compared byte for byte
+// with the userspace LFSR reference (PrbsData::genData cannot be primed to
+// an arbitrary seed without private access) and then handed to
+// PrbsData::processData, which takes the seed from the frame and so
+// checks the kernel LFSR against the library's own taps.
 static int compare_frame_at_seed(uint32_t seed, size_t size) {
    std::vector<uint8_t> kbuf(size, 0);
    std::vector<uint8_t> ubuf(size, 0);
@@ -189,6 +199,19 @@ static int compare_frame_at_seed(uint32_t seed, size_t size) {
    }
    printf("frame: %zu-byte frame agrees at seed=0x%08x\n", size, seed);
 
+   // Library round-trip: PrbsData::processData regenerates the payload
+   // from the seed in the frame with the library's own flfsr.  A fresh
+   // instance has _sequence == 0, which skips the continuity check.
+   PrbsData pd_rx;
+   if (!pd_rx.processData(kbuf.data(), static_cast<uint32_t>(size))) {
+      fprintf(stderr,
+         "PrbsData::processData rejected the kernel-generated frame "
+         "(seed=0x%08x)\n", seed);
+      return 1;
+   }
+   printf("frame: PrbsData::processData accepts the kernel-generated "
+          "frame (seed=0x%08x)\n", seed);
+
    // Kernel-round-trip: the same stateless verifier inside prbs.c
    // should accept the frame it just generated.  Catches any future
    // drift between gen_data and process_data in a single hop.
@@ -201,6 +224,26 @@ static int compare_frame_at_seed(uint32_t seed, size_t size) {
    }
    printf("frame: emu_prbs_process_data accepts its own frame "
           "(seed=0x%08x)\n", seed);
+   return 0;
+}
+
+// 16-bit self-check: PrbsData::processData must accept the frames its own
+// genData produces in 16-bit mode (slaclab/aes-stream-drivers#765).  The
+// first frame (sequence 0) is all zeros, so several frames are needed.
+static int check_prbsdata_16bit(size_t size) {
+   PrbsData tx(16, 4, 1, 2, 4, 15);
+   PrbsData rx(16, 4, 1, 2, 4, 15);
+   std::vector<uint8_t> buf(size, 0);
+
+   for (int i = 0; i < 8; i++) {
+      tx.genData(buf.data(), static_cast<uint32_t>(size));
+      if (!rx.processData(buf.data(), static_cast<uint32_t>(size))) {
+         fprintf(stderr, "PrbsData 16-bit processData rejected its own "
+                 "frame %d (size=%zu)\n", i, size);
+         return 1;
+      }
+   }
+   printf("frame: PrbsData 16-bit processData accepts its own frames\n");
    return 0;
 }
 
@@ -224,6 +267,9 @@ int main(int /*argc*/, char ** /*argv*/) {
    // must report success here or gpu_engine's RX tick stalls on this
    // sequence (slaclab/aes-stream-drivers#384).
    if (compare_frame_at_seed(0xFFFFFFE9u, frame_size) != 0)
+      return 1;
+
+   if (check_prbsdata_16bit(frame_size) != 0)
       return 1;
 
    printf("ALL CROSS-VALIDATION CHECKS PASSED\n");

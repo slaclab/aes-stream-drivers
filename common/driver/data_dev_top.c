@@ -628,9 +628,9 @@ int32_t DataDev_Command(struct DmaDevice *dev, uint32_t cmd, uint64_t arg) {
       case GPU_Enable_Tx:
       case GPU_Set_Write_Enable_Bulk:
 #ifdef DATA_GPU
-         return dev->gpuEn ? Gpu_Command(dev, cmd, arg) : -ENOTSUPP;
+         return dev->gpuEn ? Gpu_Command(dev, cmd, arg) : -EOPNOTSUPP;
 #else
-         return -ENOTSUPP;
+         return -EOPNOTSUPP;
 #endif
       case GPU_Is_Gpu_Async_Supp:
 #ifdef DATA_GPU
@@ -642,7 +642,7 @@ int32_t DataDev_Command(struct DmaDevice *dev, uint32_t cmd, uint64_t arg) {
 #ifdef DATA_GPU
          return dev->gpuVer;
 #else
-         return -ENOTSUPP;
+         return -EOPNOTSUPP;
 #endif
       case AVER_Get:
          // AXI Version Read

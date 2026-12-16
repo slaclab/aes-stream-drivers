@@ -492,15 +492,20 @@ int emu_pci_host_create(struct emu_pci_host *host,
  * @host: host bridge state to destroy
  *
  * Stops all devices on the root bus, removes the bus, and cleans up.
- * The pci_remove_root_bus call also frees the bridge structure.
+ * pci_remove_root_bus() only drops the root bus's reference on the bridge
+ * and unregisters it, so the pci_alloc_host_bridge() reference is released
+ * here with pci_free_host_bridge(), which frees the bridge structure.
  */
 void emu_pci_host_destroy(struct emu_pci_host *host)
 {
+   struct pci_host_bridge *bridge = host->bridge;
+
    if (!host->bus)
       return;
 
    pci_stop_root_bus(host->bus);
    pci_remove_root_bus(host->bus);
+   pci_free_host_bridge(bridge);
 
    host->bus    = NULL;
    host->bridge = NULL;

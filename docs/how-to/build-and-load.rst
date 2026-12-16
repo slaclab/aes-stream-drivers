@@ -65,6 +65,10 @@ The file sets the following options (edit to match your hardware):
 
    options datadev cfgTxCount=1024 cfgRxCount=1024 cfgSize=131072 cfgMode=1 cfgCont=1
 
+``modprobe`` only finds the module once it is installed under
+``/lib/modules`` (see `Install and Reload via DKMS`_ below); ``make driver``
+leaves it in ``install/$(uname -r)/``.
+
 Then load the driver via modprobe:
 
 .. code-block:: bash

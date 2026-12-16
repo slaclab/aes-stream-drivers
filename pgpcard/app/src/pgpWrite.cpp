@@ -20,6 +20,7 @@
 #include <stdio.h>
 #include <fcntl.h>
 #include <string.h>
+#include <errno.h>
 #include <stdlib.h>
 #include <argp.h>
 #include <PgpDriver.h>
@@ -103,7 +104,12 @@ int main(int argc, char **argv) {
       printf("Error opening %s\n", args.path);
       return(1);
    }
-   pgpGetInfo(s, &info);
+   memset(&info, 0, sizeof(info));
+   if (pgpGetInfo(s, &info) < 0) {
+      printf("Failed to read card info from %s: %s\n", args.path, strerror(errno));
+      close(s);
+      return(1);
+   }
 
    if (((1 << args.lane) & info.laneMask) == 0) {
       printf("Invalid lane %i. Card laneMask = 0x%.2x\n", args.lane, info.laneMask);

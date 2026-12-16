@@ -476,7 +476,7 @@ int32_t PgpCardG2_Command(struct DmaDevice *dev, uint32_t cmd, uint64_t arg) {
             case 0x1: iowrite32(tempVal, &(reg->l1Data)); break;
             case 0x2: iowrite32(tempVal, &(reg->l2Data)); break;
             case 0x3: iowrite32(tempVal, &(reg->l3Data)); break;
-            default: break;
+            default: return(-1);
          }
 
          // Debug

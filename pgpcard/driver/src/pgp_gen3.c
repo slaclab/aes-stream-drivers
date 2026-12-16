@@ -454,7 +454,7 @@ int32_t PgpCardG3_Command(struct DmaDevice *dev, uint32_t cmd, uint64_t arg) {
 
       // Set lane sideband data
       case PGP_Set_Data:
-         tempLane = arg & 0xF;
+         tempLane = arg & 0xFF;
          tempVal  = (arg >> 8) & 0xFF;
 
          if (tempLane >= 8) return(-1);

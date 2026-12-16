@@ -85,10 +85,11 @@ fi
 
 # Unload datadev if already loaded. Ignore errors (maybe not loaded).
 $SUDO rmmod datadev 2>/dev/null || true
+$SUDO rm -f "$DEV"
 
-# Wait for the /dev node to disappear (up to ~7.5 seconds).
+# Wait for the module to unload (up to ~7.5 seconds).
 for _ in $(seq 1 15); do
-   [ ! -e "$DEV" ] && break
+   [ ! -e /sys/module/datadev ] && break
    sleep 0.5
 done
 
@@ -96,11 +97,20 @@ done
 echo "Loading datadev with cfgTxCount=$CUSTOM_TX cfgRxCount=$CUSTOM_RX cfgSize=$CUSTOM_SIZE"
 timeout --kill-after=5s "${INSMOD_TIMEOUT_SEC}s" $SUDO insmod "$DATADEV_KO" cfgTxCount="$CUSTOM_TX" cfgRxCount="$CUSTOM_RX" cfgSize="$CUSTOM_SIZE"
 
-# Wait for /dev node to reappear.
-for _ in $(seq 1 15); do
-   [ -e "$DEV" ] && break
-   sleep 0.5
-done
+# Wait for driver to reach live state.
+timeout 15 bash -c 'until [ "$(cat /sys/module/datadev/initstate 2>/dev/null)" = live ]; do sleep 0.5; done' || {
+   echo "FAIL: datadev did not reach live state after reload"
+   exit 1
+}
+
+# Ensure /dev node exists (Docker containers may lack udev).
+if [ ! -e "$DEV" ]; then
+   DATADEV_MAJOR=$(awk '$2 == "datadev_0" { print $1 }' /proc/devices)
+   if [ -n "$DATADEV_MAJOR" ]; then
+      $SUDO mknod "$DEV" c "$DATADEV_MAJOR" 0
+      $SUDO chmod 666 "$DEV"
+   fi
+fi
 if [ ! -e "$DEV" ]; then
    echo "FAIL: $DEV did not appear after reload"
    exit 1
@@ -302,17 +312,21 @@ large_frame_cycle
 # --- Cleanup: restore default parameters ---
 echo "Restoring default module configuration (cfgDebug=1)"
 $SUDO rmmod datadev 2>/dev/null || true
+$SUDO rm -f "$DEV"
 # Wait briefly for cleanup.
 for _ in $(seq 1 15); do
-   [ ! -e "$DEV" ] && break
+   [ ! -e /sys/module/datadev ] && break
    sleep 0.5
 done
 timeout --kill-after=5s "${INSMOD_TIMEOUT_SEC}s" $SUDO insmod "$DATADEV_KO" cfgDebug=1 2>/dev/null || \
    echo "WARN: could not reload datadev with defaults"
-for _ in $(seq 1 15); do
-   [ -e "$DEV" ] && break
-   sleep 0.5
-done
+if [ ! -e "$DEV" ]; then
+   DATADEV_MAJOR=$(awk '$2 == "datadev_0" { print $1 }' /proc/devices)
+   if [ -n "$DATADEV_MAJOR" ]; then
+      $SUDO mknod "$DEV" c "$DATADEV_MAJOR" 0
+      $SUDO chmod 666 "$DEV"
+   fi
+fi
 $SUDO chmod 666 "$DEV" 2>/dev/null || true
 
 echo "=== params test: $ERRORS errors ==="

@@ -276,10 +276,21 @@ int Rce_Probe(struct platform_device *pdev) {
    dev->cfgCont = 1;
 
    // Read the DMA version (AxiStreamDmaV2Desc.vhd offset 0x000, bits [31:24]).
-   // A design built with DMA_ENABLED_G = false terminates this AXI-Lite slave,
-   // so every read returns 0. Version 0 is not a valid value, so treat it as
-   // "no DMA in this design" and decline to bind without failing the module
-   // load or the rest of the boot.
+   //
+   // Version 0 means "no DMA in this design", and stopping here is intentional.
+   // This driver serves the ZynqMP/RFSoC SoC cores (AxiSocUltraPlusDma.vhd in
+   // axi-soc-ultra-plus-core), which either instantiate AxiStreamDmaV2 or, when
+   // built with DMA_ENABLED_G = false, terminate this AXI-Lite slave so that
+   // every read returns 0. Decline to bind without failing the module load or
+   // the rest of the boot, and leave the register space untouched.
+   //
+   // Do not relax this check to detect an AxiStreamDma v1 (Gen1) engine. A v1
+   // engine has its 1-bit rxEnable at offset 0x000, so it also reads 0 in bits
+   // [31:24] and cannot be told apart from a design with no DMA by the version
+   // field. Telling them apart needs the speculative write and read-back at
+   // offset 0x8 below, which this check exists to avoid on a design with no
+   // DMA. Those SoC cores have no v1 engine, so nothing is lost; hardware that
+   // does have one (RCE) is served by rce_stream, which has no such check.
    dmaVer = (readl(dev->reg) >> 24) & 0xFF;
 
    if (dmaVer == 0) {
@@ -292,6 +303,9 @@ int Rce_Probe(struct platform_device *pdev) {
    if (dmaVer >= 2) {
       dev->hwFunc = &(AxisG2_functions);
    } else {
+      // Legacy Gen1 probe, reached for version 1 only (version 0 returned
+      // above). No firmware reports version 1, so this branch does not run
+      // on the SoC cores this driver serves.
       writel(0x1, ((uint8_t *)dev->reg) + 0x8);
       if (readl(((uint8_t *)dev->reg) + 0x8) != 0x1) {
          pr_info("%s: Probe: Empty register space. Exiting.\n", MOD_NAME);

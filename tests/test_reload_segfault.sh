@@ -106,8 +106,9 @@ fi
 # Clean slate. Ignore errors -- modules may not be loaded.
 $SUDO rmmod datadev 2>/dev/null || true
 $SUDO rmmod datadev_emulator 2>/dev/null || true
+$SUDO rm -f "$DEV"
 for _ in $(seq 1 15); do
-   [ ! -e "$DEV" ] && break
+   [ ! -e /sys/module/datadev ] && break
    sleep 0.5
 done
 
@@ -121,10 +122,19 @@ timeout --kill-after=5s "${INSMOD_TIMEOUT_SEC}s" $SUDO insmod "$EMU_KO"
 # Phase B: First insmod with cfgMode=2 (BUFF_STREAM). kmalloc path -- no CMA.
 echo "[B] insmod datadev cfgMode=2 (BUFF_STREAM, baseline)"
 timeout --kill-after=5s "${INSMOD_TIMEOUT_SEC}s" $SUDO insmod "$DATADEV_KO" cfgTxCount=64 cfgRxCount=64 cfgSize=65536 cfgMode=2
-for _ in $(seq 1 15); do
-   [ -e "$DEV" ] && break
-   sleep 0.5
-done
+timeout 15 bash -c 'until [ "$(cat /sys/module/datadev/initstate 2>/dev/null)" = live ]; do sleep 0.5; done' || {
+   echo "FAIL: datadev did not reach live state after first insmod"
+   $SUDO dmesg | tail -50
+   exit 1
+}
+# Ensure /dev node exists (Docker containers may lack udev).
+if [ ! -e "$DEV" ]; then
+   DATADEV_MAJOR=$(awk '$2 == "datadev_0" { print $1 }' /proc/devices)
+   if [ -n "$DATADEV_MAJOR" ]; then
+      $SUDO mknod "$DEV" c "$DATADEV_MAJOR" 0
+      $SUDO chmod 666 "$DEV"
+   fi
+fi
 if [ ! -e "$DEV" ]; then
    echo "FAIL: $DEV did not appear after first insmod"
    $SUDO dmesg | tail -50
@@ -134,8 +144,9 @@ fi
 # Phase C: Remove datadev. Emulator stays loaded -- this is the whole point.
 echo "[C] rmmod datadev (emulator keeps running)"
 $SUDO rmmod datadev
+$SUDO rm -f "$DEV"
 for _ in $(seq 1 15); do
-   [ ! -e "$DEV" ] && break
+   [ ! -e /sys/module/datadev ] && break
    sleep 0.5
 done
 
@@ -143,10 +154,19 @@ done
 # Pre-fix: GPF in __cma_alloc here. Post-fix: succeeds.
 echo "[D] insmod datadev (defaults cfgMode=BUFF_COHERENT -- the crash trigger)"
 timeout --kill-after=5s "${INSMOD_TIMEOUT_SEC}s" $SUDO insmod "$DATADEV_KO" cfgTxCount=256 cfgRxCount=256 cfgSize=65536
-for _ in $(seq 1 15); do
-   [ -e "$DEV" ] && break
-   sleep 0.5
-done
+timeout 15 bash -c 'until [ "$(cat /sys/module/datadev/initstate 2>/dev/null)" = live ]; do sleep 0.5; done' || {
+   echo "FAIL: datadev did not reach live state after second insmod"
+   $SUDO dmesg | tail -50
+   exit 1
+}
+# Ensure /dev node exists (Docker containers may lack udev).
+if [ ! -e "$DEV" ]; then
+   DATADEV_MAJOR=$(awk '$2 == "datadev_0" { print $1 }' /proc/devices)
+   if [ -n "$DATADEV_MAJOR" ]; then
+      $SUDO mknod "$DEV" c "$DATADEV_MAJOR" 0
+      $SUDO chmod 666 "$DEV"
+   fi
+fi
 if [ ! -e "$DEV" ]; then
    echo "FAIL: $DEV did not appear after second insmod (expected pre-fix behavior: GPF in __cma_alloc)"
    $SUDO dmesg | tail -50

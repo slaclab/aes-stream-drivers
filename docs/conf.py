@@ -34,7 +34,9 @@ breathe_projects = {
     'aes-stream-drivers': '_doxygen/xml',
 }
 breathe_default_project = 'aes-stream-drivers'
-# Most headers are plain C (no extern "C", no C++ features) and Doxyfile sets
+# Most headers are C-style (inline functions, structs, macros) but not plain C:
+# DmaDriver.h includes <string> outside the kernel build, so every header
+# that includes it compiles only as C++. Doxyfile sets
 # OPTIMIZE_OUTPUT_FOR_C=YES. docs/reference/*.rst
 # references them exclusively as :c:func:/:c:type:/:c:macro:, so map .h files
 # to the C domain; mapping to cpp would register the entities in the C++ domain

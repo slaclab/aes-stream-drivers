@@ -18,10 +18,11 @@
 #ifndef __GPU_ASYNC_REGS_H__
 #define __GPU_ASYNC_REGS_H__
 
-#include <linux/types.h>
-
 #ifdef DMA_IN_KERNEL
+#include <linux/types.h>
 #include <linux/io.h>
+#else
+#include <stdint.h>
 #endif
 
 // Offset of AxiPcieGpuAsyncCore. Must match the value within the firmware

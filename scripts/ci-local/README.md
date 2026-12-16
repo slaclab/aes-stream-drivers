@@ -80,7 +80,9 @@ prints the commands to run rather than elevating silently.
    guest. Captures sysrq-t, dmesg, and `/proc/<pid>/stack` if it hangs.
 7. **CPU matrix execution** (`--matrix`) — runs the GitHub Actions CPU
    matrix cell-by-cell inside the parity VM over SSH + `docker run
-   --privileged --security-opt label=disable -v /mnt/aes-stream-drivers:/work`.
+   --privileged --security-opt label=disable -v /mnt/aes-stream-drivers:/src:ro`.
+   Each cell first copies the read-only share into a container-local
+   `/work` (`cp -a /src/. /work/`) and builds there.
    The matrix (`CPU_CELLS[]` in `run_matrix.sh`) spans five distros:
    `ubuntu:24.04` in both build-only (`load_test=0`) and load-test
    (`load_test=1`) modes, plus `ubuntu:22.04`, `rockylinux:9`,
@@ -181,10 +183,6 @@ with `--log-dir PATH` if you want a stable target for CI-style diffing.
 # Remove per-cell log captures (safe — they're gitignored):
 rm -rf logs/
 
-# Remove build artifacts that landed in the host checkout via virtiofs
-# (container root owns them; see Troubleshooting below):
-sudo rm -rf install/ data_dev/driver/*.ko emulator/driver/*.ko data_dev/app/bin/*
-
 # Destroy the parity VM entirely:
 ./scripts/run_ci_parity.sh --clean
 ```
@@ -255,28 +253,6 @@ If the host is itself a VM, the outer hypervisor must expose nested KVM.
 `/sys/module/kvm_intel/parameters/nested` (or `kvm_amd`) must report `Y` or
 `1`. Without nested, the guest falls back to TCG and is too slow to use as a
 pre-push gate.
-
-### Build artifacts are owned by root after a matrix run
-
-virtiofs uses `accessmode='passthrough'`: container-root writes back to the
-host checkout with UID 0. The host user can read `.ko` files but cannot
-`rm` them without sudo. This is intentional — the container holds
-CAP_SYS_MODULE so `insmod` works, and that capability requires root
-inside the container.
-
-Two clean-up paths:
-
-```
-# Let make clean run inside the container as root:
-bash scripts/ci-local/run_cell.sh --container ubuntu:24.04 --load-test 0
-# (or just re-run the matrix; make clean runs at the start of each cell)
-
-# Or manually remove on the host:
-sudo rm -rf install/ data_dev/driver/*.ko emulator/driver/*.ko data_dev/app/bin/*
-```
-
-A future release may revisit via virtiofsd's `--translate-uid`/`--translate-gid`
-options when libvirt exposes them (not currently scoped).
 
 ### Virtiofs mount is empty on SLAC S3DF (NFS root_squash)
 
@@ -371,7 +347,8 @@ invocation.
   must be readable by `libvirt-qemu` (uid 64055).
 - `AES_CI_GUEST_MOUNT` — mount path inside the guest for the virtiofs
   share (default: `/mnt/aes-stream-drivers`). Rarely overridden;
-  `run_cell.sh` uses this in the `docker run -v $GUEST_MOUNT:/work` bind.
+  `run_cell.sh` uses this in the `docker run -v $GUEST_MOUNT:/src:ro` bind,
+  then the cell runs `cp -a /src/. /work/` and builds in `/work`.
 - `AES_CI_CELL_TIMEOUT_SEC` — outer per-cell wall-clock budget in seconds
   (default: 900 = 15 min). This is the **belt** — `scripts/ci/load-modules-cpu.sh`'s
   120s-per-insmod timeout is the **suspenders**. Lower this for
