@@ -360,7 +360,7 @@ int Dma_Init(struct DmaDevice *dev) {
 
       // Result of request IRQ from OS.
       if (res < 0) {
-         dev_err(dev->device, "Init: Unable to allocate IRQ.");
+         dev_err(dev->device, "Init: Unable to allocate IRQ.\n");
          goto cleanup_card_clear;
       }
    }
@@ -1337,8 +1337,8 @@ int Dma_Mmap(struct file *filp, struct vm_area_struct *vma) {
          return -1;
       }
 
-      dev_warn(dev->device, "map: Mapping offset relMap (0x%lx), physical (0x%llx) with size (%li)\n",
-               relMap, physical, vsize);
+      dev_info(dev->device, "map: Mapping offset relMap (0x%lx), physical (0x%llx) with size (%li)\n",
+               relMap, (uint64_t)physical, vsize);
 
       ret = io_remap_pfn_range(vma, vma->vm_start, physical >> PAGE_SHIFT, vsize, vma->vm_page_prot);
 

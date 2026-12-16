@@ -304,8 +304,8 @@ int32_t Gpu_AddNvidia(struct DmaDevice *dev, uint64_t arg) {
             // Bit of a hack to catch V4+ API misuses. Since v4 has only one maxSize register, it needs to match for all buffers
             minSize = (data->version >= 4) ? readGpuAsyncReg(data->base, &GpuAsyncReg_RemoteWriteMaxSizeV4) : 0;
             if (minSize > 1 && minSize != (mapSize - hdrBytes)) {
-               dev_warn(dev->device, "Gpu_AddNvidia: mapSize=%zu does not match last configured mapSize of %zu. Write buffers must all be identically sized\n",
-                  mapSize, minSize);
+               dev_warn(dev->device, "Gpu_AddNvidia: payload size=%zu does not match last configured payload size of %zu. Write buffers must all be identically sized\n",
+                  mapSize - hdrBytes, minSize);
                // Undo the DMA mapping and the pin before rejecting the buffer
                nvidia_p2p_dma_unmap_pages(dev->pcidev, buffer->pageTable, buffer->dmaMapping);
                buffer->dmaMapping = 0;

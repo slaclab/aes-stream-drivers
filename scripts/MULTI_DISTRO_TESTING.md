@@ -19,12 +19,13 @@ matching the GitHub Actions runners. Each matrix cell runs in a Docker
 container inside that guest:
 
 1. **ubuntu:24.04**: build-only and load-test cells (CPU and GPU)
-2. **ubuntu:22.04**: load-test (CPU), build-only (GPU)
-3. **rockylinux:9**: load-test (CPU), build-only (GPU)
-4. **debian:experimental**: load-test (CPU and GPU)
-5. **fedora:rawhide**: load-test (CPU and GPU)
+2. **ubuntu:26.04**: load-test (CPU and GPU)
+3. **ubuntu:22.04**: build-only (CPU and GPU)
+4. **rockylinux:9**: load-test (CPU), build-only (GPU)
+5. **debian:experimental**: load-test (CPU and GPU)
+6. **fedora:rawhide**: load-test (CPU and GPU)
 
-The pgpcard matrix runs the same five containers, all build-only.
+The pgpcard matrix runs the same six containers, all build-only.
 
 The load flag is set per cell in `scripts/ci-local/run_matrix.sh`: each
 `CPU_CELLS`, `GPU_CELLS` and `PGP_CELLS` entry ends in `|1` (load-test:
